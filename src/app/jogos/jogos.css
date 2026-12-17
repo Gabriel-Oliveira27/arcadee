@@ -1,0 +1,1177 @@
+/*
+ * Os jogos de passar o tempo. O palco é sempre a cor principal da marca; o que muda é o material de cada jogo: a areia, as cartas e a casa.
+ * Eles não entram no clima de Natal. As animações respondem a uma jogada, e quem pediu menos movimento vê tudo parado (regra em animacoes.css).
+ */
+@layer components {
+  .pagina-jogo {
+    display: flex;
+    flex-direction: column;
+    /* Altura certa, e não só mínima: sem ela o 100cqh dos palcos vale zero. A partida inteira cabe na janela. */
+    height: max(100dvh, var(--altura-minima, 32rem));
+    background: var(--color-principal);
+    color: #fff;
+  }
+  /* Tela baixa e larga: celular deitado ou zoom alto. O topo vai para o lado e tudo cabe sem rolar. */
+  @media (max-height: 34rem) and (min-width: 40rem) {
+    .pagina-jogo {
+      --altura-minima: 19rem;
+    }
+  }
+
+  /* ───────────────────────── Moldura ───────────────────────── */
+  .moldura {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding-block: clamp(0.6rem, 2vh, 1.5rem) 0.75rem;
+  }
+  .moldura-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.5rem;
+  }
+  .moldura-placar {
+    display: flex;
+    margin-left: clamp(0.5rem, 1.5vw, 1.5rem);
+    gap: 0.25rem clamp(0.9rem, 2vw, 1.5rem);
+  }
+  .moldura-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+  .moldura-palco {
+    position: relative;
+    /* As cartas usam z-index alto: nada aqui dentro passa por cima de um menu ou de um aviso. */
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin-top: clamp(0.5rem, 1.6vh, 1rem);
+  }
+  .moldura-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    min-height: 2.5rem;
+    margin-top: 0.6rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgb(255 255 255 / 0.85);
+  }
+  /* Sem largura para uma linha só: título e "Novo" na primeira, placar e escolhas na segunda. */
+  @media (max-width: 56rem) {
+    .moldura-novo {
+      order: 1;
+      margin-left: auto;
+    }
+    .moldura-topo::after {
+      content: '';
+      order: 1;
+      flex-basis: 100%;
+    }
+    .moldura-placar {
+      order: 2;
+      margin-left: 0;
+    }
+    .moldura-acoes {
+      order: 3;
+    }
+  }
+  @media (max-width: 40rem) {
+    .moldura-novo-resto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .moldura-acoes {
+      flex: 1 1 auto;
+    }
+    .moldura-acoes .trilho {
+      flex: 1 1 auto;
+    }
+  }
+  @media (max-height: 34rem) and (min-width: 40rem) {
+    .moldura {
+      display: grid;
+      grid-template: 'topo palco' auto 'ajuda palco' 1fr / minmax(11rem, 15rem) minmax(0, 1fr);
+      gap: 0.6rem clamp(0.75rem, 2vw, 1.5rem);
+      padding-block: 0.6rem;
+    }
+    .moldura-topo {
+      grid-area: topo;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+    .moldura-topo::after {
+      content: none;
+    }
+    .moldura-placar {
+      flex-wrap: wrap;
+      order: 0;
+      margin-left: 0;
+      column-gap: 0.8rem;
+    }
+    .moldura-acoes {
+      order: 1;
+      gap: 0.4rem;
+      margin-left: 0;
+      font-size: 0.875rem;
+    }
+    .moldura-acoes > * {
+      flex: 1 1 auto;
+    }
+    .moldura-acoes .trilho > label {
+      padding-inline: 0.35rem;
+    }
+    .moldura-novo {
+      order: 2;
+      margin-left: 0;
+    }
+    .moldura-topo .botao {
+      padding-block: 0.45rem;
+    }
+    .moldura-palco {
+      grid-area: palco;
+      margin-top: 0;
+    }
+    .moldura-rodape {
+      grid-area: ajuda;
+      align-content: flex-start;
+      align-self: stretch;
+      justify-content: flex-start;
+      margin-top: 0;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 0.8125rem;
+    }
+    .vitrine {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+    .vitrine > li {
+      flex: 0 0 2.2rem;
+    }
+  }
+  /* Puxar a tela para baixo no meio de uma jogada não pode recarregar a página. */
+  html:has(.pagina-jogo) {
+    overscroll-behavior-y: contain;
+  }
+  /* Só o campo minado em pé, no celular, e as páginas sem palco passam da altura da tela e rolam. */
+  .pagina-jogo:is([data-rola='true'], :has(.campo-palco[data-em-pe='true'])) {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  /* Desligado sobre o palco: apaga, em vez de virar o botão mais claro da tela. */
+  .pagina-jogo .botao-vidro:disabled {
+    background: rgb(255 255 255 / 0.07) !important;
+    color: rgb(255 255 255 / 0.45) !important;
+  }
+
+  /* Ajuda de mouse e teclado ou de toque, conforme o aparelho. */
+  .so-toque {
+    display: none;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .so-toque {
+      display: revert;
+    }
+    .so-mouse {
+      display: none;
+    }
+  }
+
+  /* Escolha de poucas opções lado a lado, sobre o palco. */
+  .trilho {
+    display: flex;
+    min-width: 0;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.14);
+    padding: 3px;
+    font-weight: 800;
+  }
+  .trilho-claro {
+    background: var(--color-principal-claro);
+    color: var(--color-principal);
+  }
+  .trilho.so-toque {
+    display: none;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .trilho.so-toque {
+      display: flex;
+    }
+  }
+  .trilho > label {
+    flex: 1 1 auto;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 0.45rem clamp(0.4rem, 2.2vw, 0.8rem);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .trilho > label:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .trilho > label:has(:checked) {
+    background: #fff;
+    color: var(--color-principal);
+  }
+  .trilho-claro > label:hover {
+    background: color-mix(in srgb, var(--color-principal) 10%, transparent);
+  }
+  .trilho-claro > label:has(:checked) {
+    background: var(--color-principal);
+    color: #fff;
+  }
+  .trilho > label:has(:focus-visible) {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  /* ───────────────────────── Campo minado ─────────────────────────
+   * A areia cobre o chão escuro como uma camada só: sem espaço entre as casas, com os cantos redondos onde ela acaba.
+   * O xadrez de dois tons ajuda a contar as casas.
+   */
+  .campo-palco {
+    flex: 1;
+    min-height: 0;
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+  /* No celular em pé o campo usa a largura toda e a página rola. */
+  .campo-palco[data-em-pe='true'] {
+    flex: none;
+    container-type: inline-size;
+  }
+  .minado {
+    --lado: min(3.9rem, calc((100cqw - 1.2rem) / var(--colunas)), calc((100cqh - 1.2rem) / var(--linhas)));
+    display: grid;
+    grid-template-columns: repeat(var(--colunas), var(--lado));
+    grid-auto-rows: var(--lado);
+    padding: 0.6rem;
+    border-radius: 16px;
+    background: var(--color-principal-fundo);
+    font-size: var(--lado);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .campo-palco[data-em-pe='true'] .minado {
+    --lado: min(3.9rem, calc((100cqw - 1.2rem) / var(--colunas)));
+  }
+  .casinha {
+    --raio: 0.34em;
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* O risco fininho separa as casas sem cortar o chão em azulejos. */
+  .casinha[data-fechada='false'] {
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.07);
+  }
+  .casinha[data-fechada='true'] {
+    background: #f6cd6b;
+    cursor: pointer;
+  }
+  .casinha[data-fechada='true'][data-clara='true'] {
+    background: #fbdb8b;
+  }
+  .casinha[data-fechada='true'][data-beira='true'] {
+    box-shadow: inset 0 -0.13em 0 #cf9a2f;
+  }
+  /* No toque, o hover ficaria preso na última casa. */
+  @media (hover: hover) {
+    .minado[data-fim='false'] .casinha[data-fechada='true']:hover {
+      background: #fff0c4;
+    }
+  }
+  .minado[data-fim='false'] .casinha[data-fechada='true']:active {
+    background: #e9b94c;
+  }
+  .minado[data-fim='true'] .casinha {
+    cursor: default;
+  }
+  .casinha:focus-visible {
+    z-index: 1;
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+  }
+  .casinha[data-fechada='true']:focus-visible {
+    outline-color: var(--color-principal);
+  }
+  .casinha > span {
+    font-size: 0.54em;
+    font-weight: 900;
+    line-height: 1;
+  }
+  /* Cada número tem a sua cor, todas com bom contraste no chão escuro. */
+  .casinha[data-n='1'] {
+    color: #fff;
+  }
+  .casinha[data-n='2'] {
+    color: #ffd24a;
+  }
+  .casinha[data-n='3'] {
+    color: #ff8b90;
+  }
+  .casinha[data-n='4'] {
+    color: #7fe3c4;
+  }
+  .casinha[data-n='5'] {
+    color: #ffa45c;
+  }
+  .casinha[data-n='6'] {
+    color: #8fd0ff;
+  }
+  .casinha[data-n='7'] {
+    color: #e0b0ff;
+  }
+  .casinha[data-n='8'] {
+    color: #c3bdea;
+  }
+  .casinha-desenho {
+    width: 0.74em;
+    height: 0.74em;
+  }
+  .casinha[data-conteudo='bandeira'] > .casinha-desenho {
+    animation: fincar 0.22s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .casinha-mina {
+    animation: achar 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) var(--atraso) both;
+  }
+  .casinha[data-conteudo='explodida'] {
+    z-index: 1;
+  }
+  .casinha-explodida {
+    width: 1.3em;
+    height: 1.3em;
+    /* Maior que a casa: a sobra vai por igual para todos os lados. */
+    margin: -0.15em;
+    animation: explodir 0.32s ease-out both;
+  }
+  .casinha[data-conteudo='engano']::after {
+    content: '';
+    position: absolute;
+    width: 0.95em;
+    height: 0.1em;
+    border-radius: 1em;
+    background: var(--color-tinta);
+    rotate: -45deg;
+  }
+
+  /* ───────────────────────── Paciência ─────────────────────────
+   * A carta tem 10em de largura, e o tamanho da letra vem de --c: tudo nela escala junto, do celular ao telão.
+   */
+  .carta,
+  .vaga,
+  .monte {
+    font-size: calc(var(--c) / 10);
+    width: 10em;
+    height: 14em;
+    border-radius: 0.8em;
+  }
+  .mesa {
+    position: relative;
+    flex: 1;
+    min-height: min(17rem, 60dvh);
+    margin-top: 0.3rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mesa > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .carta {
+    display: block;
+    padding: 0;
+    text-align: left;
+    cursor: default;
+    /* Nas paciências, o tempo de cada uma é posto por mesa-de-cartas.tsx. */
+    transition: transform 0.26s cubic-bezier(0.25, 0.9, 0.35, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .carta[data-solta='true'] {
+    cursor: grab;
+  }
+  .carta[data-arrastando='true'] {
+    cursor: grabbing;
+  }
+  .carta-giro {
+    position: absolute;
+    inset: 0;
+  }
+  /* Parada, a carta é uma folha só: existe a face que se vê. As duas, em 3D, só enquanto ela vira. */
+  .mesa .carta[data-aberta='true']:not([data-vira]) .carta-verso,
+  .mesa .carta[data-aberta='false']:not([data-vira]) .carta-frente {
+    display: none;
+  }
+  .mesa .carta[data-vira] .carta-giro {
+    transform-style: preserve-3d;
+  }
+  .mesa .carta[data-vira][data-aberta='false'] .carta-giro,
+  .mesa .carta[data-vira] .carta-verso {
+    transform: rotateY(180deg);
+  }
+  .carta-frente,
+  .carta-verso {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0.8em;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent);
+  }
+  /* Enquanto arrasta, acende onde dá para soltar. */
+  .mesa .carta[data-alvo='true'] .carta-frente {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent),
+      0 0 0 4px #7fe3c4;
+  }
+  @media (hover: hover) {
+    .mesa .carta[data-solta='true']:hover .carta-frente {
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent),
+        0 0 0 3px rgb(242 183 5 / 0.75),
+        0 0.4em 1em -0.2em color-mix(in srgb, var(--color-noite) 50%, transparent);
+    }
+  }
+  /* A sequência completa: um brilho passa do rei ao ás antes de ela sair da mesa. */
+  .carta[data-brilha='true'] .carta-frente {
+    animation: brilhar 0.5s ease-out calc(var(--i, 0) * 26ms) both;
+  }
+  .carta[data-arrastando='true'] .carta-frente {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent),
+      0 1.2em 2em -0.4em color-mix(in srgb, var(--color-noite) 60%, transparent);
+  }
+  .carta-frente {
+    background: #fff;
+    color: var(--color-tinta);
+  }
+  .carta-frente[data-vermelha='true'] {
+    color: var(--color-naipe);
+  }
+  .carta-canto {
+    position: absolute;
+    top: 0.75em;
+    left: 0.75em;
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    height: 3.1em;
+  }
+  .carta-canto > b {
+    font-size: 3.3em;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.06em;
+  }
+  .carta-canto-naipe {
+    width: 2.4em;
+    height: 2.4em;
+  }
+  /* Carta bem pequena (dez colunas no celular): o canto cresce e vira a carta inteira. */
+  .mesa[data-mini='true'] .carta-canto {
+    top: 0.5em;
+    left: 0.5em;
+    gap: 0.2em;
+    height: 4em;
+  }
+  .mesa[data-mini='true'] .carta-canto > b {
+    font-size: 4.4em;
+  }
+  .mesa[data-mini='true'] .carta-canto-naipe {
+    width: 3.6em;
+    height: 3.6em;
+  }
+  .carta-naipe,
+  .carta-as,
+  .carta-figura {
+    position: absolute;
+    right: 0.9em;
+    bottom: 0.9em;
+    width: 5.6em;
+    height: 5.6em;
+  }
+  .carta-as {
+    width: 7.4em;
+    height: 7.4em;
+  }
+  .carta-figura {
+    right: 0.7em;
+    bottom: 0.7em;
+    width: 8em;
+    height: 8em;
+  }
+  /* Losangos em dois tons do destaque, com a margem branca do baralho. */
+  .carta-verso {
+    display: grid;
+    place-items: center;
+    border: 0.55em solid #fff;
+    background: conic-gradient(from 45deg, var(--color-destaque) 25%, var(--color-destaque-forte) 0 50%, var(--color-destaque) 0 75%, var(--color-destaque-forte) 0) 50% / 1.5em 1.5em;
+  }
+  .carta-verso-simbolo {
+    box-sizing: content-box;
+    width: min(5.4em, 5.2em * var(--razao, 1));
+    height: auto;
+    border-radius: 1.1em;
+    background: #fff;
+    padding: 0.75em 0.7em;
+  }
+  /* Um símbolo redondo ou oval pede a plaquinha no mesmo formato. */
+  :is(.carta-verso-simbolo, .pedra-verso-simbolo)[data-redondo='true'] {
+    border-radius: 50%;
+  }
+  .carta:focus-visible {
+    outline: none;
+  }
+  .carta:focus-visible .carta-frente {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent),
+      0 0 0 4px var(--color-ouro);
+  }
+  .vaga {
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28);
+    color: rgb(255 255 255 / 0.28);
+  }
+  .vaga-naipe {
+    width: 5em;
+    height: 5em;
+  }
+  .vaga-voltar {
+    width: 4.5em;
+    height: 4.5em;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .monte {
+    z-index: 60;
+    cursor: pointer;
+  }
+  .monte:disabled {
+    cursor: default;
+  }
+  .monte:focus-visible {
+    outline: 4px solid var(--color-ouro);
+    outline-offset: 2px;
+  }
+  /* A dica: anel dourado na carta e no lugar para onde ela vai. */
+  .carta[data-pista='true'] .carta-frente,
+  .vaga[data-pista='true'],
+  .monte[data-pista='true'] {
+    animation: pista 0.8s ease-in-out 3;
+  }
+
+  /* ───────────────────────── Efeitos ─────────────────────────
+   * A pancada de uma peça pousando e a palavra de um lance especial, nas salas e nas paciências.
+   */
+  .impacto {
+    --quando: 0.5s;
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .impacto > svg {
+    position: absolute;
+    left: -2.6rem;
+    top: -2.6rem;
+    width: 5.2rem;
+    height: 5.2rem;
+    animation: bater 0.5s cubic-bezier(0.2, 0.9, 0.4, 1) var(--quando) both;
+  }
+  .impacto[data-forte='true'] > svg {
+    left: -4rem;
+    top: -4rem;
+    width: 8rem;
+    height: 8rem;
+  }
+  .impacto > i {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    transform: rotate(var(--giro));
+    animation: estilhacar 0.5s ease-out var(--quando) both;
+  }
+  .impacto > i:nth-of-type(odd) {
+    background: var(--color-ouro);
+  }
+  /* No meio da carta em que a sequência pousou, sem esperar voo nenhum. */
+  .spider-pousou {
+    z-index: 70;
+    width: var(--c);
+    height: calc(var(--c) * 1.4);
+    pointer-events: none;
+  }
+  .spider-pousou > .impacto {
+    --quando: 0s;
+    top: 50%;
+    left: 50%;
+  }
+  .moldura-palco > .grito {
+    top: 42%;
+    font-size: clamp(2.2rem, 9vw, 5rem);
+    animation-delay: 0s;
+  }
+  .grito {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 30;
+    font-size: clamp(2.2rem, 9cqw, 5.5rem);
+    line-height: 1;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.03em;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--color-ouro);
+    -webkit-text-stroke: 0.14em var(--color-tinta);
+    paint-order: stroke fill;
+    text-shadow: 0 0.06em 0 var(--color-tinta);
+    pointer-events: none;
+    animation: gritar 1.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
+  }
+
+  /* ───────────────────────── Forca ─────────────────────────
+   * Folha de caderno quadriculado, a caneta da marca na forca e, no resto, a caneta de cada um: a cor acompanha o desenho do lugar
+   * (.lugar-figura, em sala.css), só que escura, para ler no branco.
+   */
+  .papel {
+    --q: 1.2rem;
+    background:
+      linear-gradient(color-mix(in srgb, var(--color-principal) 13%, transparent) 1px, transparent 1px) 0 -1px / var(--q) var(--q),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-principal) 13%, transparent) 1px, transparent 1px) -1px 0 / var(--q) var(--q),
+      #fff;
+    color: var(--color-tinta);
+  }
+  [data-caneta] {
+    --tinta: #9a5b00;
+    color: var(--tinta);
+  }
+  [data-caneta='1'] {
+    --tinta: #d90412;
+  }
+  [data-caneta='2'] {
+    --tinta: #0768b8;
+  }
+  [data-caneta='3'] {
+    --tinta: #0b7a55;
+  }
+  [data-caneta='4'] {
+    --tinta: #5a49cf;
+  }
+  [data-caneta='5'] {
+    --tinta: #c24a00;
+  }
+  .boneco {
+    display: block;
+    overflow: visible;
+    fill: none;
+    stroke: var(--color-principal);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .boneco-corpo > [data-caneta] {
+    stroke: var(--tinta);
+    stroke-width: 6.5;
+  }
+  .boneco-corda {
+    stroke-width: 4;
+  }
+  .boneco-corpo > .boneco-cara {
+    stroke-width: 3.4;
+  }
+  .boneco-corpo > path[data-nova='true'] {
+    stroke-dasharray: 1;
+    animation: riscar 0.36s ease-in-out calc(0.62s + var(--i) * 0.34s) both;
+  }
+  .boneco-cara[data-nova='true'] {
+    animation: acender-cara 0.2s ease-out 1s both;
+  }
+  .boneco-corpo {
+    transform-box: view-box;
+    transform-origin: 140px 16px;
+  }
+  .boneco-corpo[data-completo='true'] {
+    animation: balancar 1.5s ease-in-out 1.1s 4;
+  }
+  /* ───────────────────────── Casa cheia ─────────────────────────
+   * O tabuleiro é uma casa vista de frente: paredes brancas, dezesseis janelas escuras que acendem com cada produto.
+   */
+  .casa-palco {
+    flex: 1;
+    min-height: min(15rem, 60dvh);
+    container-type: size;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .casa {
+    --lado: min(94cqw, calc(100cqh / 1.270), 44rem);
+    width: var(--lado);
+  }
+  /* Tela bem baixa: a página pode ficar mais alta que ela, e rola pelos lados da casa e pelo fundo da mesa. */
+  @media (max-height: 34rem) {
+    .casa-palco,
+    .mesa {
+      touch-action: pan-y;
+    }
+    .casa,
+    .carta {
+      touch-action: none;
+    }
+  }
+  .casa-telhado {
+    display: block;
+    width: 108%;
+    margin-inline: -4%;
+    margin-bottom: -0.5%;
+    overflow: visible;
+  }
+  .casa-paredes {
+    border-radius: 0 0 14px 14px;
+    background: #fff;
+    padding: 1.2%;
+  }
+  .casa-quartos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    aspect-ratio: 1;
+  }
+  .casa-quarto {
+    margin: 5%;
+    border-radius: 10px;
+    background: var(--color-principal-fundo);
+  }
+  .peca {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25%;
+    height: 25%;
+    container-type: inline-size;
+    transition: transform 0.12s ease-out;
+  }
+  .peca[data-sai='true'] {
+    animation: sumir 0.01s linear 0.12s forwards;
+  }
+  .peca-miolo {
+    position: absolute;
+    inset: 4.5%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqw;
+    border-radius: 10px;
+    background: var(--fundo);
+    color: var(--color-tinta);
+  }
+  .peca-miolo[data-nova='sorteada'] {
+    animation: chegar 0.16s ease-out 0.1s both;
+  }
+  .peca-miolo[data-nova='junta'] {
+    animation: crescer 0.22s cubic-bezier(0.3, 1.4, 0.5, 1) 0.1s both;
+  }
+  .peca-desenho {
+    width: 60cqw;
+    height: 60cqw;
+  }
+  .peca-nome {
+    font-size: 10cqw;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  /* Peça pequena, no celular: o nome ficaria ilegível, então o desenho ocupa tudo. O nome está na vitrine. */
+  @container (max-width: 6.5rem) {
+    .peca-nome {
+      display: none;
+    }
+    .peca-desenho {
+      width: 74cqw;
+      height: 74cqw;
+    }
+  }
+  .peca-miolo[data-nivel='1'] {
+    --fundo: #dedbf3;
+  }
+  .peca-miolo[data-nivel='2'] {
+    --fundo: #fbd5d7;
+  }
+  .peca-miolo[data-nivel='3'] {
+    --fundo: #ffedb3;
+  }
+  .peca-miolo[data-nivel='4'] {
+    --fundo: #bfb9e8;
+  }
+  .peca-miolo[data-nivel='5'] {
+    --fundo: #f9adb1;
+  }
+  .peca-miolo[data-nivel='6'] {
+    --fundo: #ffd75e;
+  }
+  .peca-miolo[data-nivel='7'] {
+    --fundo: #cfe8ff;
+  }
+  .peca-miolo[data-nivel='8'] {
+    --fundo: #f2b705;
+  }
+  .peca-miolo[data-nivel='9'] {
+    --fundo: #a29ae0;
+  }
+  .peca-miolo[data-nivel='10'] {
+    --fundo: #b9ecd6;
+    box-shadow: inset 0 0 0 3cqw var(--color-ouro);
+  }
+  .peca-miolo[data-nivel='11'] {
+    --fundo: #fff;
+    box-shadow: inset 0 0 0 3cqw var(--color-destaque);
+  }
+  .casa[data-acabou='true'] .peca-miolo {
+    filter: grayscale(0.55);
+    transition: filter 0.6s ease 0.2s;
+  }
+
+  .vitrine {
+    display: flex;
+    justify-content: center;
+    gap: clamp(0.15rem, 1vw, 0.8rem);
+  }
+  .vitrine > li {
+    flex: 0 1 2.9rem;
+    border-radius: 9px;
+    padding: 0.2rem;
+  }
+  .vitrine > li[data-tem='false'] svg {
+    filter: brightness(0) invert(1);
+    opacity: 0.3;
+  }
+  .vitrine > li[data-tem='true'] {
+    background: rgb(255 255 255 / 0.9);
+  }
+  .vitrine > li[aria-current] {
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--color-ouro);
+  }
+
+  /* ───────────────────────── Capas na tela inicial ───────────────────────── */
+  .capa-moldura {
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: 8 / 5;
+  }
+  .capa {
+    width: 100cqw;
+    height: 62.5cqw;
+    overflow: hidden;
+  }
+  .capa-campo {
+    display: grid;
+    grid-template-columns: repeat(8, 12.5cqw);
+    grid-auto-rows: 12.5cqw;
+    background: var(--color-principal-fundo);
+    font-size: 12.5cqw;
+  }
+  .capa .casinha {
+    cursor: inherit;
+  }
+  .capa-cartas {
+    display: grid;
+    place-items: center;
+    background: var(--color-destaque-escuro);
+  }
+  .capa-cartas > .carta {
+    --c: 25cqw;
+    grid-area: 1 / 1;
+    margin-top: 11cqw;
+    cursor: inherit;
+    transform-origin: 50% 130%;
+  }
+  .capa-spider {
+    display: grid;
+    grid-template-columns: repeat(5, 17cqw);
+    justify-content: center;
+    gap: 1.6cqw;
+    background: var(--color-principal-fundo);
+    padding-top: 3cqw;
+  }
+  .capa-spider .carta {
+    --c: 17cqw;
+    cursor: inherit;
+    position: relative;
+    margin-bottom: -16cqw;
+  }
+  .capa-spider .carta[data-fechada='true'] {
+    margin-bottom: -20.5cqw;
+  }
+  .capa-pife {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2.5cqw;
+    background: var(--color-destaque-forte);
+  }
+  .capa-pife > div {
+    display: flex;
+    gap: 1.5cqw;
+  }
+  .capa-pife > div + div {
+    translate: 12cqw 0;
+  }
+  .capa-pife > div:first-child {
+    translate: -12cqw 0;
+  }
+  .capa-pife .carta {
+    --c: 18cqw;
+    position: relative;
+    cursor: inherit;
+  }
+  .capa-domino {
+    position: relative;
+    background: #f6cd6b;
+  }
+  .capa-domino > span {
+    position: absolute;
+    width: 10.5cqw;
+    height: 21cqw;
+    translate: -50% -50%;
+    filter: drop-shadow(0 0.8cqw 0.6cqw color-mix(in srgb, var(--color-tinta) 25%, transparent));
+  }
+  .capa-forca {
+    --q: 5cqw;
+    position: relative;
+  }
+  .capa-forca > .boneco {
+    position: absolute;
+    top: 3cqw;
+    left: 5cqw;
+    height: 56cqw;
+  }
+  .capa-forca > p {
+    position: absolute;
+    right: 6cqw;
+    bottom: 9cqw;
+    display: flex;
+    gap: 2cqw;
+    font-size: 12cqw;
+    line-height: 1.1;
+    font-weight: 900;
+  }
+  .capa-forca > p > span {
+    width: 9.5cqw;
+    height: 14cqw;
+    border-bottom: 1cqw solid var(--color-principal);
+    text-align: center;
+  }
+  /* As costas de uma pedra de dominó. O tamanho vem de quem a contém. */
+  .pedra-verso {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    container-type: inline-size;
+    border-radius: 17%/8.5%;
+    border: 2px solid #fff;
+    background: conic-gradient(from 45deg, var(--color-destaque) 25%, var(--color-destaque-forte) 0 50%, var(--color-destaque) 0 75%, var(--color-destaque-forte) 0) 50% / 25% 12.5%;
+  }
+  .pedra-verso-simbolo {
+    width: min(78cqw, 74cqw * var(--razao, 1));
+    height: auto;
+    box-sizing: border-box;
+    border-radius: 12cqw;
+    background: #fff;
+    padding: 9cqw 8cqw;
+  }
+  .capa-casa {
+    display: grid;
+    justify-items: center;
+    background: #b9dcff;
+    padding-top: 3.5cqw;
+  }
+  .capa-casa > div {
+    width: 74cqw;
+  }
+  .capa-casa .casa-paredes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.6cqw;
+    padding: 1.6cqw;
+  }
+  .capa-casa .peca-miolo {
+    position: static;
+    aspect-ratio: 1;
+    border-radius: 1.6cqw;
+  }
+}
+
+@keyframes riscar {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes acender-cara {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes balancar {
+  25% {
+    transform: rotate(5deg);
+  }
+  75% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes fincar {
+  from {
+    transform: translateY(-45%) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes achar {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes explodir {
+  from {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+@keyframes brilhar {
+  35% {
+    box-shadow:
+      0 0 0 4px var(--color-ouro),
+      0 0 2em 0.3em rgb(242 183 5 / 0.9);
+    background: #fff3c9;
+  }
+}
+@keyframes pista {
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-tinta) 35%, transparent),
+      0 0 0 5px var(--color-ouro);
+  }
+}
+@keyframes sumir {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes chegar {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes crescer {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1.1);
+  }
+}
+/* A estrela estoura no instante em que a peça encosta e some logo depois. */
+@keyframes bater {
+  0% {
+    scale: 0.2;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  45% {
+    scale: 1.25;
+    rotate: 12deg;
+    opacity: 1;
+  }
+  100% {
+    scale: 1.45;
+    rotate: 16deg;
+    opacity: 0;
+  }
+}
+@keyframes estilhacar {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--giro)) translateX(5.2rem) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes gritar {
+  0% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(0.2);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1.12);
+    opacity: 1;
+  }
+  34%,
+  78% {
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -62%) rotate(-7deg) scale(1.04);
+    opacity: 0;
+  }
+}

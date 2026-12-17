@@ -1,0 +1,931 @@
+@import 'tailwindcss';
+
+/*
+ * Identidade: a cartela do bingo é o sistema visual. A cor principal é o palco; o destaque é o acento (o topo da
+ * cartela, a ação principal, o número que saiu). O destaque-claro fica só nas células da cartela; superfícies neutras usam o
+ * principal-claro. Montserrat Black só em números e no selo; títulos em ExtraBold.
+ * As duas cores são da marca de quem usa a central, e todos os tons saem delas (src/domain/marca.ts): o <html> traz os valores
+ * de verdade, e os daqui são os da marca padrão. Só não mudam o ouro, o vermelho dos naipes e o de erro e urgência.
+ * Raios: 24px para faixas e palcos, 10px para células, botões e campos, pílula para bolas e chips.
+ * O clima de Natal (<html data-tema="natal">, ligado na administração) entra como a fita listrada de presente, o "de
+ * natal" da cartela e as peças da abertura penduradas como enfeites. `.so-natal` só aparece nele.
+ */
+@theme {
+  --font-sans: var(--font-montserrat), system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --color-principal: #12493a;
+  --color-destaque: #cf430c;
+  --color-tinta: #093327;
+  --color-principal-claro: #e9eeed;
+  --color-principal-suave: #d7e1df;
+  --color-principal-apagado: #c6d4d1;
+  --color-principal-lilas: #95b3ad;
+  --color-principal-borda: #779790;
+  --color-principal-vivo: #327e69;
+  --color-principal-medio: #226b56;
+  --color-principal-mesa: #145342;
+  --color-principal-escuro: #0f3f32;
+  --color-principal-fundo: #0a362a;
+  --color-principal-abismo: #04281d;
+  --color-noite: #01160e;
+  --color-destaque-forte: #b1380a;
+  --color-destaque-escuro: #a03209;
+  --color-destaque-fundo: #722106;
+  --color-destaque-claro: #faedeb;
+  --color-destaque-borda: #f1d5d2;
+  --color-sobre-destaque: #ffffff;
+  --color-destaque-texto: #cf430c;
+  --color-papel: #ffffff;
+  --color-ouro: #f2b705;
+  --color-naipe: #e30613;
+  --color-alerta: #e30613;
+  --color-erro: #b0040e;
+  --color-erro-claro: #fdecec;
+}
+
+html {
+  color-scheme: light;
+}
+/*
+ * Monitores muito grandes: tudo cresce junto, em vez de sobrar tela vazia em volta de letras pequenas. Cresce aos poucos (16
+ * até 1536 de largura, 18 em 1920, 21 em 2560, 28 na TV 4K), e não em degraus: num degrau, dar zoom deixava a letra menor.
+ * Em porcentagem, respeita o tamanho de letra que a pessoa escolheu no navegador.
+ */
+html {
+  font-size: clamp(100%, 50% + 0.521vw, 175%);
+  /* O celular deitado não pode aumentar a letra por conta própria. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-feature-settings: 'tnum' 1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-principal);
+  outline-offset: 2px;
+}
+/* Títulos só recebem o foco por código, para o leitor de tela: sem anel. */
+:is(h1, h2):focus-visible {
+  outline: none;
+}
+.sobre-cor :focus-visible {
+  outline-color: #fff;
+}
+/* Painéis claros dentro de áreas coloridas voltam ao anel na cor principal. */
+.sobre-cor .sobre-claro :focus-visible {
+  outline-color: var(--color-principal);
+}
+
+/*
+ * Componentes ficam na camada "components" do Tailwind: assim um utilitário na mesma tag (px-4, rounded-full…) ganha
+ * da classe base, como esperado. Fora da camada, a classe venceria qualquer utilitário.
+ */
+@layer components {
+  /* Largura comum do cabeçalho e das telas de operação: as bordas sempre batem. */
+  .conteudo {
+    width: 100%;
+    max-width: 112rem;
+    margin-inline: auto;
+    padding-inline: max(clamp(0.75rem, 2.6vw, 3rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+
+  /* O espaço em volta de uma página comum, que encolhe nas telas pequenas e baixas. */
+  .respiro,
+  .pagina {
+    padding-block: clamp(1rem, 3.5vh, 2rem) clamp(1.5rem, 5vh, 3.5rem);
+  }
+  /* Com o logotipo no pé, que desce até o fim da janela. */
+  .pagina {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 3.4rem);
+  }
+
+  /* ───────────────────────── Início ─────────────────────────
+   * Em cima, o que se joga com a turma: o bingo em destaque e, ao lado, os jogos ao vivo. Embaixo, os de uma pessoa só. Os
+   * cartões se medem pela própria largura, e não pela da janela.
+   */
+  .inicio-turma {
+    display: grid;
+    gap: clamp(0.65rem, 1.6vw, 1.25rem);
+    margin-top: clamp(0.8rem, 2.5vh, 1.25rem);
+  }
+  @media (min-width: 60rem) {
+    .inicio-turma {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+    }
+  }
+  .bingo-cartao {
+    container-type: inline-size;
+    display: grid;
+    grid-template: 'globo texto' auto 'acoes acoes' auto / minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    align-content: center;
+    gap: 0.5rem clamp(0.75rem, 3vw, 1.5rem);
+    border-radius: 24px;
+    background: var(--color-principal);
+    padding: clamp(0.9rem, 2.4vw, 1.5rem);
+    color: #fff;
+  }
+  .bingo-cartao-globo {
+    grid-area: globo;
+  }
+  .bingo-cartao-texto {
+    grid-area: texto;
+  }
+  .bingo-cartao-acoes {
+    grid-area: acoes;
+    min-width: 0;
+  }
+  @media (min-width: 40rem) {
+    .bingo-cartao {
+      grid-template: 'globo texto' 1fr 'globo acoes' auto / minmax(0, 10fr) minmax(0, 11fr);
+      align-content: stretch;
+    }
+    .bingo-cartao-texto {
+      align-self: end;
+    }
+    .bingo-cartao-acoes {
+      align-self: start;
+      padding-top: 0.5rem;
+    }
+    .bingo-cartao {
+      grid-template-rows: 1fr 1.2fr;
+    }
+  }
+
+  .cartoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+    gap: clamp(0.65rem, 1.6vw, 1.25rem);
+  }
+  @media (min-width: 40rem) {
+    .cartoes {
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    }
+  }
+  .cartoes-turma {
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  }
+  /* Um jogo só, ou dois: a capa não estica até virar um pôster. */
+  .cartoes > li {
+    container-type: inline-size;
+    max-width: 30rem;
+  }
+  .cartao {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: clamp(16px, 7cqi, 24px);
+    background: var(--color-principal);
+    color: #fff;
+  }
+  .cartao:hover {
+    background: var(--color-principal-escuro);
+  }
+  .cartao-texto {
+    padding: clamp(0.65rem, 5cqi, 1rem) clamp(0.75rem, 6cqi, 1.25rem) clamp(0.75rem, 6cqi, 1.25rem);
+  }
+  .cartao-texto > svg {
+    max-height: 13cqi;
+  }
+  .cartao-resumo {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: clamp(0.875rem, 5.4cqi, 1rem);
+    line-height: 1.35;
+    color: rgb(255 255 255 / 0.9);
+  }
+  /* Dois por linha no celular: a capa e o título já dizem o que é. */
+  @container (max-width: 10.9rem) {
+    .cartao-resumo {
+      display: none;
+    }
+  }
+
+  /* ───────────────────────── Barra do topo ─────────────────────────
+   * Fina com mouse; com o dedo, os botões ganham altura de toque. O que não cabe desce de linha ou vai para um menu.
+   */
+  .barra {
+    display: flex;
+    align-items: center;
+    column-gap: clamp(0.35rem, 1vw, 1rem);
+    min-height: 2.375rem;
+    padding-block: 0.2rem;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+  .barra-botao {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: 1.9rem;
+    min-height: 1.9rem;
+    border-radius: 7px;
+    padding: 0.2rem 0.5rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* O nome do evento é o primeiro a encolher. */
+  .barra:has(.barra-telas) > p {
+    flex: 1 1 4rem;
+    max-width: max-content;
+  }
+  .barra-telas {
+    display: flex;
+    flex: none;
+    gap: 0.15rem;
+  }
+  /* Sem largura para tudo, as telas do evento viram uma segunda linha de abas, com o nome embaixo do ícone no celular. */
+  @media (max-width: 80rem) {
+    .barra:has(.barra-telas) {
+      flex-wrap: wrap;
+    }
+    .barra-telas {
+      order: 1;
+      flex: 1 0 100%;
+      padding-bottom: 0.25rem;
+    }
+    .barra-telas > .barra-botao {
+      flex: 1 1 0;
+    }
+  }
+  @media (max-width: 34rem) {
+    .barra-telas > .barra-botao {
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+      padding-inline: 0.1rem;
+      font-size: 0.75rem;
+    }
+  }
+  @media (pointer: coarse) {
+    .barra {
+      min-height: 3rem;
+    }
+    .barra-botao {
+      min-width: 2.6rem;
+      min-height: 2.6rem;
+    }
+  }
+
+  /* O painel que um botão da barra abre. Não passa da tela: o que não cabe rola dentro dele. */
+  .menu-painel {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    z-index: 70;
+    min-width: 15rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px;
+    background: #fff;
+    padding: 0.4rem;
+    color: var(--color-tinta);
+    font-size: 1rem;
+    box-shadow: 0 18px 50px -12px color-mix(in srgb, var(--color-tinta) 55%, transparent);
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    border-radius: 10px;
+    padding: 0.35rem 0.75rem;
+    text-align: left;
+    font-weight: 700;
+    color: var(--color-principal);
+  }
+  .menu-item:hover {
+    background: var(--color-principal-claro);
+  }
+  .menu-item[aria-current] {
+    background: var(--color-principal);
+    color: #fff;
+  }
+
+  /* A fita na borda de cima das telas: lisa; no Natal, listrada como a de um presente. */
+  .fita {
+    height: 10px;
+    background: var(--fita);
+  }
+  .so-natal {
+    display: var(--so-natal);
+  }
+  /* Em variáveis, e não em seletores: na administração, a amostra de um clima vive dentro do outro. */
+  [data-tema] {
+    --fita: var(--color-destaque);
+    --so-natal: none;
+    /* Sem o "de natal" embaixo, o título da cartela ocupa a faixa. */
+    --titulo-cartela: 21cqw;
+  }
+  [data-tema='natal'] {
+    --fita: repeating-linear-gradient(-45deg, var(--color-destaque) 0 11px, #fff 11px 22px);
+    --so-natal: block;
+    --titulo-cartela: 17.4cqw;
+  }
+
+  /* O topo da cartela, usado como bloco de destaque. */
+  .faixa {
+    background: var(--color-destaque);
+    color: var(--color-sobre-destaque);
+    border-radius: 24px;
+  }
+
+  /* A letra da coluna da cartela, usada como cabeçalho de bloco. */
+  .aba {
+    background: var(--color-principal);
+    color: #fff;
+    border-radius: 10px 10px 4px 4px;
+    font-weight: 900;
+  }
+
+  /* A célula da cartela. */
+  .ladrilho {
+    background: var(--color-destaque-claro);
+    border-radius: 10px;
+  }
+
+  /* Superfície neutra (cartões, avisos, formulários): um tom da cor principal, para o do destaque continuar sendo "célula". */
+  .superficie {
+    background: var(--color-principal-claro);
+    border-radius: 24px;
+  }
+
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 10px;
+    font-weight: 800;
+    padding: 0.8rem 1.3rem;
+    transition:
+      background-color 0.15s,
+      transform 0.1s;
+  }
+  .botao:active {
+    transform: translateY(1px);
+  }
+  .botao:disabled {
+    cursor: not-allowed;
+    background: var(--color-principal-suave) !important;
+    color: color-mix(in srgb, var(--color-tinta) 50%, transparent) !important;
+    box-shadow: none !important;
+  }
+  .botao-destaque {
+    background: var(--color-destaque);
+    color: var(--color-sobre-destaque);
+    box-shadow: inset 0 -3px 0 var(--color-destaque-escuro);
+  }
+  .botao-destaque:hover:not(:disabled) {
+    background: var(--color-destaque-forte);
+  }
+  .botao-principal {
+    background: var(--color-principal);
+    color: #fff;
+    box-shadow: inset 0 -3px 0 var(--color-principal-fundo);
+  }
+  .botao-principal:hover:not(:disabled) {
+    background: var(--color-principal-escuro);
+  }
+  .botao-branco {
+    background: #fff;
+    color: var(--color-destaque-texto);
+    box-shadow: inset 0 -3px 0 var(--color-destaque-borda);
+  }
+  .botao-branco:hover:not(:disabled) {
+    background: var(--color-destaque-claro);
+  }
+  .botao-claro {
+    background: var(--color-principal-claro);
+    color: var(--color-principal);
+  }
+  .botao-claro:hover:not(:disabled) {
+    background: var(--color-principal-suave);
+  }
+  /* Sobre o palco: discreto, sem competir com a ação principal. */
+  .botao-vidro {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+  }
+  .botao-vidro:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.25);
+  }
+  .botao-destaque-claro {
+    background: var(--color-destaque-claro);
+    color: var(--color-principal);
+  }
+  .botao-destaque-claro:hover:not(:disabled) {
+    background: var(--color-destaque-borda);
+  }
+
+  /* Opção de escolher (rádio ou caixa escondida dentro do rótulo): marcada, ganha a borda de destaque. */
+  .escolha {
+    cursor: pointer;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--color-principal);
+    box-shadow: inset 0 0 0 2px var(--color-principal-claro);
+    transition:
+      box-shadow 0.15s,
+      background-color 0.15s;
+  }
+  .escolha:hover {
+    box-shadow: inset 0 0 0 2px var(--color-principal-borda);
+  }
+  .escolha:has(:checked) {
+    background: var(--color-destaque-claro);
+    box-shadow: inset 0 0 0 3px var(--color-destaque);
+  }
+  .escolha:has(:focus-visible) {
+    outline: 3px solid var(--color-principal);
+    outline-offset: 2px;
+  }
+  .escolha:has(:disabled) {
+    cursor: not-allowed;
+  }
+  .escolha:has(:disabled):not(:has(:checked)) {
+    opacity: 0.45;
+    box-shadow: inset 0 0 0 2px var(--color-principal-claro);
+  }
+
+  /* Interruptor: a bola rola na canaleta, girando de verdade conforme anda. */
+  .interruptor {
+    --curso: 1.9rem;
+    position: relative;
+    flex: none;
+    width: 4.5rem;
+    height: 2.6rem;
+    border-radius: 9999px;
+    background: var(--color-principal-apagado);
+    box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-tinta) 28%, transparent);
+    transition: background-color 0.35s;
+  }
+  .interruptor[aria-checked='true'] {
+    background: var(--color-destaque);
+  }
+  .interruptor-bola {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 34% 28%, #fff 34%, color-mix(in srgb, var(--color-principal-claro) 70%, #fff) 64%, var(--color-principal-apagado));
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--color-tinta) 40%, transparent);
+    transition: transform 0.45s cubic-bezier(0.4, 1.35, 0.5, 1);
+  }
+  .interruptor[aria-checked='true'] .interruptor-bola {
+    transform: translateX(var(--curso));
+  }
+  /* O miolo impresso na bola: uma volta de 1,9rem numa bola de 2,1rem dá uns 104 graus; aqui ela dá a volta inteira. */
+  .interruptor-bola > i {
+    display: grid;
+    place-items: center;
+    width: 66%;
+    height: 66%;
+    border-radius: 9999px;
+    border: 2px solid var(--color-principal-borda);
+    transform: rotate(-360deg);
+    transition:
+      transform 0.45s cubic-bezier(0.4, 1.35, 0.5, 1),
+      border-color 0.35s;
+  }
+  .interruptor-bola > i::after {
+    content: '';
+    width: 34%;
+    height: 2px;
+    background: var(--color-principal-borda);
+    transition:
+      background-color 0.35s,
+      rotate 0.45s;
+    rotate: 0deg;
+  }
+  .interruptor[aria-checked='true'] .interruptor-bola > i {
+    transform: none;
+    border-color: var(--color-destaque);
+  }
+  .interruptor[aria-checked='true'] .interruptor-bola > i::after {
+    background: var(--color-principal);
+    rotate: 90deg;
+  }
+
+  /* Uma tecla de teclado. */
+  .tecla {
+    min-width: 3.2rem;
+    border-radius: 9px;
+    background: #fff;
+    padding: 0.45rem 0.9rem;
+    font-weight: 800;
+    color: var(--color-principal);
+    box-shadow:
+      inset 0 0 0 2px var(--color-principal-borda),
+      0 4px 0 var(--color-principal-borda);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s;
+  }
+  .tecla:active,
+  .tecla[data-ouvindo='true'] {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 0 0 2px var(--color-destaque),
+      0 1px 0 var(--color-destaque);
+  }
+  .tecla[data-ouvindo='true'] {
+    color: var(--color-destaque-escuro);
+  }
+
+  .campo {
+    width: 100%;
+    border-radius: 10px;
+    border: 2px solid color-mix(in srgb, var(--color-principal) 55%, transparent);
+    background: #fff;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: var(--color-tinta);
+    outline: none;
+  }
+  .campo:focus {
+    border-color: var(--color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-principal) 18%, transparent);
+  }
+  .campo::placeholder {
+    color: color-mix(in srgb, var(--color-tinta) 60%, transparent);
+    font-weight: 500;
+  }
+
+  /* A cor da marca, em Administrar: o quadrado do navegador, sem a moldura dele. */
+  .campo-cor {
+    width: 4rem;
+    height: auto;
+    flex: none;
+    cursor: pointer;
+    border: 2px solid color-mix(in srgb, var(--color-principal) 55%, transparent);
+    border-radius: 10px;
+    background: #fff;
+    padding: 0.25rem;
+  }
+  .campo-cor::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .campo-cor::-webkit-color-swatch {
+    border: 0;
+    border-radius: 6px;
+  }
+  .campo-cor::-moz-color-swatch {
+    border: 0;
+    border-radius: 6px;
+  }
+  .amostra-cor {
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--color-principal-suave);
+  }
+  .amostra-cor[aria-pressed='true'] {
+    box-shadow: 0 0 0 3px var(--color-tinta);
+  }
+
+  /* ───────────────────────── Cartela (fiel ao PDF) ─────────────────────────
+   * Medidas tiradas do PDF renderizado (cartela de 560 × 787 px a 2x). Tudo em cqw (1% da largura da cartela),
+   * então ela escala igual em qualquer tela, do celular à TV.
+   */
+  .cartela {
+    container-type: inline-size;
+    width: 100%;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .cartela-topo {
+    height: 31.6cqw;
+    border-radius: 4.6cqw;
+    background: var(--color-destaque);
+    color: var(--color-sobre-destaque);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 1.2cqw;
+  }
+  .cartela-titulo {
+    font-weight: 900;
+    font-size: var(--titulo-cartela);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+  }
+  .cartela-subtitulo {
+    font-weight: 700;
+    font-size: 4.3cqw;
+    letter-spacing: 0.14em;
+    margin-top: 1.3cqw;
+  }
+  .cartela-grade {
+    margin: 3.2cqw 3.2cqw 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    column-gap: 1.07cqw;
+    row-gap: 1.07cqw;
+  }
+  .cartela-letra {
+    height: 12.3cqw;
+    margin-bottom: -1.07cqw;
+    border-radius: 2.4cqw 2.4cqw 1cqw 1cqw;
+    background: var(--color-principal);
+    color: #fff;
+    font-weight: 900;
+    font-size: 7.5cqw;
+    display: grid;
+    place-items: center;
+  }
+  .cartela-celula {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 1.8cqw;
+    background: var(--color-destaque-claro);
+    color: var(--color-principal);
+    font-weight: 900;
+    font-size: 7.5cqw;
+    display: grid;
+    place-items: center;
+    font-variant-numeric: tabular-nums;
+    transition: transform 0.12s ease;
+  }
+  button.cartela-celula {
+    cursor: pointer;
+  }
+  button.cartela-celula:active {
+    transform: scale(0.94);
+  }
+  .cartela-celula:focus-visible {
+    outline: 0.8cqw solid var(--color-principal);
+    outline-offset: 0.4cqw;
+  }
+  /* Ao lado do nome do site, o símbolo tem a altura da letra. O muito comprido baixa, para não tomar o lugar do nome. */
+  .simbolo-no-palco {
+    width: auto;
+    height: calc(1em * min(1, 1.9 / var(--razao, 1)));
+  }
+  .simbolo-no-palco[data-placa='true'] {
+    box-sizing: content-box;
+    border-radius: 0.22em;
+    background: #fff;
+    padding: 0.14em 0.16em;
+  }
+  .simbolo-no-palco[data-placa='true'][data-redondo='true'] {
+    border-radius: 50%;
+  }
+  .cartela-livre img {
+    width: min(80%, 76% * var(--razao, 1));
+    height: auto;
+  }
+  .cartela-carimbo {
+    position: absolute;
+    inset: 9%;
+    /* Tinta de carimbo chapada e um pouco irregular: não pode parecer outra bola. Branco sobre ela passa de 5:1. */
+    border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+    background: color-mix(in srgb, var(--color-destaque-forte) 92%, transparent);
+    mix-blend-mode: multiply;
+    animation: carimbar 0.22s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    pointer-events: none;
+  }
+  .cartela-celula[data-marcada='true'] {
+    color: var(--color-sobre-destaque);
+  }
+  .cartela-celula span {
+    position: relative;
+    z-index: 1;
+  }
+  /* Conferência: sorteado e não marcado ganha contorno; grupo vencedor ganha borda dourada. */
+  .cartela-celula[data-saiu='true'][data-marcada='false'] {
+    box-shadow: inset 0 0 0 0.7cqw var(--color-destaque);
+  }
+  /* Grupo que fechou o BINGO: anel duplo (escuro e dourado), somado ao contorno de "saiu e não marcou" quando houver. */
+  .cartela-celula[data-destaque='true'] {
+    --anel: 0 0 0 0.5cqw var(--color-tinta), 0 0 0 1.2cqw var(--color-ouro);
+    box-shadow: var(--anel);
+  }
+  .cartela-celula[data-destaque='true'][data-saiu='true'][data-marcada='false'] {
+    box-shadow:
+      inset 0 0 0 0.7cqw var(--color-destaque),
+      var(--anel);
+  }
+  /* Tocou num número que acabou de sair no telão e ainda está indo para o histórico: marca assim que chegar. */
+  .cartela-celula[data-aguardando='true'] {
+    outline: 0.7cqw dashed var(--color-destaque);
+    outline-offset: -1.6cqw;
+  }
+  .cartela-celula[data-tremer='true'] {
+    animation: tremer 0.35s ease;
+  }
+  .cartela-ordem {
+    position: absolute;
+    top: 6%;
+    right: 8%;
+    z-index: 2;
+    font-size: 3.6cqw;
+    font-weight: 800;
+    color: var(--color-sobre-destaque);
+  }
+  .cartela[data-bloqueada='true'] .cartela-grade {
+    opacity: 0.55;
+    filter: grayscale(0.4);
+  }
+
+  @keyframes carimbar {
+    from {
+      transform: scale(1.6) rotate(-12deg);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes tremer {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    60% {
+      transform: translateX(-6%);
+    }
+    40%,
+    80% {
+      transform: translateX(6%);
+    }
+  }
+
+  /* Mini cartela do placar: 5x5 pontos. */
+  .mini {
+    display: grid;
+    grid-template-columns: repeat(5, 12px);
+    gap: 3px;
+  }
+  .mini > i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--color-destaque-borda);
+  }
+  .mini > i[data-s='saiu'] {
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--color-destaque);
+  }
+  .mini > i[data-s='marcado'] {
+    background: var(--color-destaque);
+  }
+  .mini > i[data-s='livre'] {
+    background: var(--color-principal);
+  }
+
+  /* ───────────────────────── Palco do sorteio ─────────────────────────
+   * O globo ocupa a altura toda, no centro; a bola grande aparece no espaço ao lado. Tudo em unidades do próprio
+   * palco, então serve para a TV e para a demonstração pequena da configuração.
+   */
+  .palco {
+    position: relative;
+    container-type: size;
+    width: 100%;
+    height: 100%;
+  }
+  .palco-globo {
+    --lado: min(100cqw, 100cqh);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--lado);
+    translate: -50% -50%;
+  }
+  /* A fumaça e o fogo do embalo máximo, atrás do globo e um pouco maiores que ele. */
+  .globo-fogo {
+    position: absolute;
+    inset: -25%;
+    width: 150%;
+    height: 150%;
+    max-width: none;
+    pointer-events: none;
+  }
+  .palco-bola {
+    --sobra: calc((100cqw - min(100cqw, 100cqh)) / 2);
+    --bola: min(52cqh, var(--sobra) + 11cqh);
+    position: absolute;
+    top: 44%;
+    left: calc((var(--sobra) + 8cqh) / 2);
+    translate: -50% -50%;
+    z-index: 2;
+  }
+  /* Palco quase quadrado ou em pé: o globo sobe e a bola aparece embaixo dele. */
+  @container (max-aspect-ratio: 5/4) {
+    .palco-globo {
+      --lado: min(100cqw, 68cqh);
+      top: calc(var(--lado) / 2);
+    }
+    .palco-bola {
+      --bola: min(60cqw, 31cqh);
+      top: calc(100cqh - var(--bola) / 2 - 1cqh);
+      left: 50%;
+    }
+  }
+
+  /* Histórico do telão: a bola nova pousa na primeira vaga enquanto as outras dão um passo para a direita. */
+  .historico {
+    --vaga: clamp(3.6rem, 11vh, 9rem);
+    --vao: calc(var(--vaga) * 0.14);
+    display: flex;
+    align-items: center;
+    gap: 2vw;
+    padding: 1.6vh 2.4vw;
+    background: var(--color-tinta);
+  }
+  .historico-vaga {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--vaga);
+    height: var(--vaga);
+    visibility: hidden;
+  }
+  /* As bolas antigas somem aos poucos na ponta, em vez de aparecerem cortadas. */
+  .historico-trilho {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--vaga) * 1.2), transparent);
+  }
+  .historico-lista {
+    display: flex;
+    gap: var(--vao);
+    min-height: var(--vaga);
+  }
+  .historico-lista[data-abrindo='true'] {
+    transform: translateX(calc(var(--vaga) + var(--vao)));
+    transition: transform var(--ida) cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  .historico-lista > li {
+    flex: none;
+    opacity: 0.8;
+  }
+  .historico-lista > li[data-ultima='true'] {
+    opacity: 1;
+  }
+
+  /* ───────────────────────── Bola ───────────────────────── */
+  .bola {
+    --tam: 6rem;
+    width: var(--tam);
+    height: var(--tam);
+    border-radius: 9999px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 34% 28%, #fff 0%, #fff 34%, color-mix(in srgb, var(--color-principal-claro) 70%, #fff) 64%, var(--color-principal-apagado) 100%);
+    box-shadow:
+      inset 0 -0.05em 0.14em color-mix(in srgb, var(--color-tinta) 22%, transparent),
+      0 0.06em 0.16em color-mix(in srgb, var(--color-destaque-fundo) 28%, transparent);
+    color: var(--color-principal);
+    font-size: var(--tam);
+  }
+  .bola-miolo {
+    width: 66%;
+    height: 66%;
+    border-radius: 9999px;
+    border: 0.045em solid var(--color-destaque);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .bola-letra {
+    font-size: 0.13em;
+    font-weight: 800;
+    color: var(--color-destaque-texto);
+  }
+  .bola-numero {
+    font-size: 0.31em;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .bola[data-pequena='true'] .bola-letra {
+    display: none;
+  }
+  .bola[data-pequena='true'] .bola-numero {
+    font-size: 0.36em;
+  }
+}

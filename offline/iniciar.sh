@@ -50,7 +50,7 @@ porta_livre || fechar_o_que_sobrou ||
 
 # Os celulares só chegam aqui se o firewall deixar. Nada muda sem você responder que sim.
 liberar_porta() {
-  local regra="Central de Jogos off-line (porta $PORTA)"
+  local regra="Arcadee off-line (porta $PORTA)"
   if [ "$SISTEMA" = windows ]; then
     netsh advfirewall firewall show rule name="$regra" >/dev/null 2>&1 && return 0
     echo

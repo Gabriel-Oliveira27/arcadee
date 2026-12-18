@@ -64,8 +64,10 @@ export function Assinatura() {
 /** O logotipo no pé das páginas claras. */
 export function Rodape() {
   return useMarca().imagens.logotipo ? (
-    <footer className="mt-auto flex justify-center pt-10">
+    <footer className="mt-auto flex items-center gap-5 pt-12">
+      <span aria-hidden className="h-0.5 flex-1 rounded-full bg-principal-claro" />
       <Logotipo className="p-0! text-xl" />
+      <span aria-hidden className="h-0.5 flex-1 rounded-full bg-principal-claro" />
     </footer>
   ) : null;
 }
@@ -95,7 +97,7 @@ type Props = {
   link?: boolean;
   /** Para onde a marca leva. */
   inicio?: string;
-  /** 'linha': tudo numa linha, para barras. 'bloco': o nome em duas linhas, para telas de entrada. */
+  /** 'linha': para barras. 'bloco': maior, para telas de entrada (um nome de duas palavras quebra em duas linhas). */
   forma?: 'linha' | 'bloco';
   /** Some com o nome nas telas estreitas, onde a barra é curta. */
   nomeCurto?: boolean;

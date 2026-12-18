@@ -642,7 +642,7 @@ export function TelaSorteio({ slug, nome }: { slug: string; nome: string }) {
       className={`sobre-cor flex h-dvh flex-col overflow-clip bg-principal text-white ${limpo ? 'cursor-none' : ''}`}
       onPointerDown={liberarAudio}
     >
-      <Abertura de="bingo" evento={nome} rotulo="Começar sorteio" aoComecar={comecarSorteio} />
+      <Abertura evento={nome} rotulo="Começar sorteio" aoComecar={comecarSorteio} />
       <div className="fita flex-none" />
       {semConexao && (
         <p role="status" className="bg-alerta px-4 py-2 text-center font-bold text-white">

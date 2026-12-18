@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Montserrat } from 'next/font/google';
+import { Suspense } from 'react';
+import { BarraNavegacao } from '@/components/barra-navegacao';
 import { MarcaDoSite } from '@/components/marca-do-site';
 import { corDoPalco, enderecoDaPeca, variaveisDa } from '@/domain/marca';
 import { ajustesDoSite } from '@/server/site';
@@ -37,6 +39,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="pt-BR" data-tema={tema} className={`${montserrat.variable} h-full antialiased`} style={variaveisDa(marca) as React.CSSProperties}>
       <body className="min-h-full font-sans">
+        {/* A faixa do alto nas trocas de tela; lê o endereço, então fica num Suspense próprio. */}
+        <Suspense fallback={null}>
+          <BarraNavegacao />
+        </Suspense>
         <MarcaDoSite marca={marca}>{children}</MarcaDoSite>
       </body>
     </html>

@@ -1,6 +1,7 @@
 'use client';
 
-import { INDICE_LIVRE, LETRAS } from '@/domain/bingo';
+import { avatarDoCentro, type Centro, CENTRO_PADRAO, INDICE_LIVRE, LETRAS } from '@/domain/bingo';
+import { Avatar } from './avatar';
 import { Simbolo } from './marca';
 import { TopoCartela } from './topo-cartela';
 
@@ -21,26 +22,38 @@ type Props = {
   bloqueada?: boolean;
   /** Se passado, as células viram botões (tela do jogador). */
   aoTocar?: (numero: number) => void;
-  /** O símbolo do centro também vira botão: cinco toques abrem a marcação automática. */
+  /** O que o evento pôs no centro. Só muda o desenho da casa livre: com número no centro, ele já vem em `numeros`. */
+  centro?: Centro;
+  /** A casa livre do centro também vira botão: cinco toques abrem a marcação automática. */
   aoTocarCentro?: () => void;
 };
 
 const letraDaCasa = (i: number) => LETRAS[i % 5];
 
+/** O desenho da casa livre: o símbolo da marca, o avatar escolhido ou nada. */
+export function DesenhoDoCentro({ centro }: { centro: Centro }) {
+  const avatar = avatarDoCentro(centro);
+  if (avatar) return <Avatar avatar={avatar} nome="" className="cartela-avatar" />;
+  if (centro !== 'simbolo') return null;
+  return <Simbolo />;
+}
+
 /**
  * A cartela, desenhada igual ao PDF: o topo de destaque com "Bingo" (e "de natal", no clima de Natal), as abas com as letras e as
- * células claras com os números em Montserrat Black; o centro tem o símbolo da marca.
+ * células claras com os números em Montserrat Black. O centro é a casa livre, com o desenho que o evento escolheu,
+ * ou um número como os outros.
  * Para leitor de tela: na versão de tocar, cada número é um botão "B 7" com estado pressionado; na de conferir, um
  * resumo em texto substitui a grade.
  */
 export function Cartela(props: Props) {
   const { numeros, marcados, sorteados, ordens, destaque, aguardando, tremendo, bloqueada, aoTocar, aoTocarCentro } = props;
+  const centro = props.centro ?? CENTRO_PADRAO;
   const tocavel = !!aoTocar;
   const resumo = tocavel
     ? null
     : numeros
         .map((n, i) => {
-          if (i === INDICE_LIVRE) return null;
+          if (n === 0) return null;
           const o = ordens?.get(n);
           return `${letraDaCasa(i)} ${n}${o ? `, saiu na ${o}ª bola` : ''}${marcados?.has(n) ? ', marcado' : ''}`;
         })
@@ -63,8 +76,8 @@ export function Cartela(props: Props) {
           </div>
         ))}
         {numeros.map((n, i) => {
-          if (i === INDICE_LIVRE) {
-            const simbolo = <Simbolo />;
+          if (i === INDICE_LIVRE && n === 0) {
+            const simbolo = <DesenhoDoCentro centro={centro} />;
             return aoTocarCentro ? (
               <button
                 key="livre"

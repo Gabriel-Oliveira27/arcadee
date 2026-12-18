@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Icone } from '@/components/icones';
+import { useMarca } from '@/components/marca-do-site';
 import { Titulo } from '@/components/titulo';
 import type { EstadoSala } from '@/server/salas';
 import { CampoNick, useNick } from '../nick';
@@ -138,6 +139,7 @@ function Convite({ codigo, endereco, qrSvg, jogo }: { codigo: string; endereco: 
   const [aviso, setAviso] = useState<string | null>(null);
   const [compartilha, setCompartilha] = useState(false);
   useEffect(() => setCompartilha(typeof navigator.share === 'function'), []);
+  const site = useMarca().nome;
   useEffect(() => {
     if (!aviso) return;
     const t = setTimeout(() => setAviso(null), 4000);
@@ -173,7 +175,7 @@ function Convite({ codigo, endereco, qrSvg, jogo }: { codigo: string; endereco: 
             <button
               type="button"
               className="botao botao-claro"
-              onClick={() => void navigator.share({ title: 'Central de Jogos', text: `Vem jogar ${NO_CONVITE[jogo]}! Sala ${codigo}`, url: endereco }).catch(() => {})}
+              onClick={() => void navigator.share({ title: site, text: `Vem jogar ${NO_CONVITE[jogo]}! Sala ${codigo}`, url: endereco }).catch(() => {})}
             >
               <Icone nome="convidar" />
               Mandar convite

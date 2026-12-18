@@ -37,7 +37,7 @@ export type Marca = {
   imagens: Partial<Record<Peca, Imagem>>;
 };
 
-export const NOME_PADRAO = 'Central de Jogos';
+export const NOME_PADRAO = 'Arcadee';
 export const MARCA_PADRAO: Marca = { nome: NOME_PADRAO, empresa: '', principal: '#12493a', destaque: '#cf430c', placa: false, imagens: {} };
 export const MAIOR_NOME = 28;
 export const MAIOR_EMPRESA = 60;

@@ -21,5 +21,6 @@ export default defineConfig({
     'bingo_salas',
     'bingo_convites',
     'bingo_auditoria',
+    'bingo_placar',
   ],
 });

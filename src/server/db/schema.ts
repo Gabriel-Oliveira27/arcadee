@@ -1,6 +1,7 @@
 import {
   bigserial,
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -125,6 +126,11 @@ export const eventos = pgTable('bingo_eventos', {
   cartelasEmitidas: integer('cartelas_emitidas').notNull().default(0),
   /** 50 a 100, de 5 em 5. Só muda enquanto não há cartelas. */
   totalBolas: integer('total_bolas').notNull().default(50),
+  /**
+   * O que vai no centro da cartela (ver Centro em src/domain/bingo.ts): o símbolo, um avatar, nada ou um número a
+   * sortear. Trocar entre casa livre e número só enquanto não há cartelas; o desenho da casa livre muda a qualquer hora.
+   */
+  centro: text('centro').notNull().default('simbolo'),
   /** O que dá prêmio e o que se ganha (ver lerRegras em src/domain/premios.ts). */
   padroes: jsonb('padroes').$type<RegrasGravadas>().notNull().default(['cheia']),
   narrar: boolean('narrar').notNull().default(false),
@@ -312,6 +318,39 @@ export const salas = pgTable(
     mudadaEm: timestamp('mudada_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('bingo_salas_mudada').on(t.mudadaEm)],
+);
+
+/* ─────────────── Placar dos jogos ─────────────── */
+
+/**
+ * Cada partida terminada de quem entrou com usuário: é daqui que saem o ranking e os recordes (ver src/server/placar.ts).
+ * O navegador manda (src/app/jogos/partida.ts) e guarda até o servidor confirmar; a `chave` é a que ele deu à partida, para
+ * a mesma não entrar duas vezes.
+ */
+export const placar = pgTable(
+  'bingo_placar',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    usuarioId: integer('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    chave: text('chave').notNull(),
+    /** O jogo do catálogo (ver src/domain/catalogo.ts) e a variação com placar próprio; vazio, se o jogo só tem uma. */
+    jogo: text('jogo').notNull(),
+    modo: text('modo').notNull().default(''),
+    nomeModo: text('nome_modo').notNull().default(''),
+    venceu: boolean('venceu').notNull(),
+    pontos: doublePrecision('pontos'),
+    segundos: doublePrecision('segundos'),
+    /** Quando terminou, pelo relógio do aparelho (pode ter subido depois). */
+    em: timestamp('em', { withTimezone: true }).notNull(),
+    gravadaEm: timestamp('gravada_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('bingo_placar_chave').on(t.usuarioId, t.chave),
+    index('bingo_placar_jogo').on(t.jogo, t.modo),
+    index('bingo_placar_usuario').on(t.usuarioId, t.em),
+  ],
 );
 
 export type Usuario = typeof usuarios.$inferSelect;

@@ -187,6 +187,12 @@ export const cartelas = pgTable(
     assinatura: text('assinatura').notNull(),
     /** SHA-256 do segredo guardado no cookie do aparelho do jogador. */
     tokenHash: text('token_hash').notNull(),
+    /** De onde a cartela foi pedida: um resumo do IP, que só serve para comparar (ver src/domain/celular.ts). */
+    origem: text('origem'),
+    /** Como é o aparelho que pediu (tela, processador, fuso), também resumido. */
+    aparelho: text('aparelho'),
+    /** Quantas cartelas a mais quem organiza liberou para o celular desta. */
+    extras: integer('extras').notNull().default(0),
     criadaEm: timestamp('criada_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

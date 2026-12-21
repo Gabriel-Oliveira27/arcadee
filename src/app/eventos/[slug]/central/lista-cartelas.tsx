@@ -3,12 +3,18 @@
 import { useState } from 'react';
 import { MiniCartela } from '@/components/mini-cartela';
 import { MostrarNomes } from '@/components/nomes';
-import { disputando, NOME_PREMIO } from '@/domain/premios';
+import { disputando, listar, NOME_PREMIO } from '@/domain/premios';
 import type { EstadoEvento } from '@/server/eventos';
 
 type Jogador = EstadoEvento['jogadores'][number];
 
-export type Filtro = { tipo: 'todas' } | { tipo: 'atrasadas' } | { tipo: 'fechadas' } | { tipo: 'bingo' } | { tipo: 'faltam'; de: number; ate: number };
+export type Filtro =
+  | { tipo: 'todas' }
+  | { tipo: 'atrasadas' }
+  | { tipo: 'fechadas' }
+  | { tipo: 'bingo' }
+  | { tipo: 'celular' }
+  | { tipo: 'faltam'; de: number; ate: number };
 
 /** Com a rodada decidida, quem levou algum prêmio fica em destaque. */
 const venceu = (j: Jogador) => j.acabou && j.vitorias.length > 0;
@@ -17,6 +23,7 @@ function passa(j: Jogador, f: Filtro) {
   if (f.tipo === 'atrasadas') return disputando(j) && j.semMarcar.length > 0;
   if (f.tipo === 'fechadas') return !j.presente;
   if (f.tipo === 'bingo') return j.vitorias.length > 0;
+  if (f.tipo === 'celular') return j.mesmoCelular.length > 0;
   if (f.tipo === 'faltam') return disputando(j) && j.faltam >= f.de && j.faltam <= f.ate;
   return true;
 }
@@ -28,7 +35,7 @@ const NOME_FILTRO = (f: Filtro) =>
       : f.de === 1
         ? 'Falta 1 número'
         : `Faltam ${f.de} números`
-    : { todas: 'Todas', atrasadas: 'Para trás', fechadas: 'Celular fechado', bingo: 'Ganhou prêmio' }[f.tipo];
+    : { todas: 'Todas', atrasadas: 'Para trás', fechadas: 'Celular fechado', bingo: 'Ganhou prêmio', celular: 'Mesmo celular' }[f.tipo];
 
 type Props = {
   jogadores: Jogador[];
@@ -46,7 +53,17 @@ export function ListaCartelas(p: Props) {
   const { jogadores, sorteados, filtro, aoFiltrar, nomeDe, mostrarNomes } = p;
   const [busca, setBusca] = useState('');
   const termo = busca.trim().toLowerCase();
-  const simples: Filtro[] = [{ tipo: 'todas' }, { tipo: 'faltam', de: 1, ate: 1 }, { tipo: 'atrasadas' }, { tipo: 'fechadas' }, { tipo: 'bingo' }];
+  const simples: Filtro[] = [
+    { tipo: 'todas' },
+    { tipo: 'faltam', de: 1, ate: 1 },
+    { tipo: 'atrasadas' },
+    { tipo: 'fechadas' },
+    { tipo: 'bingo' },
+    // Só aparece quando há o que mostrar.
+    ...(jogadores.some((j) => j.mesmoCelular.length > 0) ? [{ tipo: 'celular' } as const] : []),
+  ];
+  const porCodigo = new Map(jogadores.map((j) => [j.codigo, j]));
+  const outras = (j: Jogador) => j.mesmoCelular.map((c) => porCodigo.get(c)).filter((o) => o !== undefined).map(nomeDe);
   const mesmo = (a: Filtro, b: Filtro) => JSON.stringify(a) === JSON.stringify(b) && (a.tipo !== 'faltam' || b.tipo !== 'faltam' || a.ate === b.ate);
   const filtros = simples.some((f) => mesmo(f, filtro)) ? simples : [...simples, filtro];
   const lista = jogadores
@@ -132,6 +149,11 @@ export function ListaCartelas(p: Props) {
                       {nomeDe(j)}
                       <span className="sr-only">{j.presente ? ', com a cartela aberta' : ', celular fechado'}</span>
                     </button>
+                    {j.mesmoCelular.length > 0 && (
+                      <span className={`block pl-4.5 text-xs font-bold ${venceu(j) ? '' : j.liberavel ? 'text-principal' : 'text-destaque-escuro'}`}>
+                        {j.liberavel ? 'Mesmo celular' : 'Talvez o mesmo celular'} de {listar(outras(j))}
+                      </span>
+                    )}
                   </td>
                   <td className="px-2 py-2 text-sm font-semibold tabular-nums max-sm:hidden">
                     {j.acertos === 0 ? 'nada saiu ainda' : `${j.marcados.filter((n) => sorteados.has(n)).length} de ${j.acertos}`}

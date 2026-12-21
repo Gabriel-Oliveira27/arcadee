@@ -1,6 +1,7 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { chaveDoCelular, gruposDeCelular } from '@/domain/celular';
 import { type Centro, centroLivre, ehCentro, lerCentro, semMarcar, sortearNumero, totalValido } from '@/domain/bingo';
 import { calcularEstatisticas, numerosQueFecham } from '@/domain/estatisticas';
 import { etapaDoEvento, modoValido, problemaNaTecla, QUEDA_MS, VELOCIDADES, velocidadeValida } from '@/domain/jogo';
@@ -509,6 +510,28 @@ export async function removerCartela(evento: schema.Evento, id: string, usuario:
   return r.length > 0;
 }
 
+/** Deixa o celular desta cartela pegar mais uma (sem internet, onde cada celular pega uma só). */
+export async function liberarMaisUma(evento: schema.Evento, id: string, usuario: Operador) {
+  if (!UUID.test(id)) return false;
+  const [c] = await db
+    .select()
+    .from(cartelas)
+    .where(and(eq(cartelas.eventoId, evento.id), eq(cartelas.id, id)));
+  if (!c || !chaveDoCelular(c)) return false;
+  const r = await comRegistro(
+    evento,
+    db
+      .update(cartelas)
+      .set({ extras: sql`${cartelas.extras} + 1` })
+      .where(and(eq(cartelas.eventoId, evento.id), eq(cartelas.id, id)))
+      .returning({ id: cartelas.id })
+      .getSQL(),
+    { tipo: 'cartela-liberada', usuario, cartela: c },
+  );
+  esquecerEvento(evento.slug);
+  return r.length > 0;
+}
+
 /** Estado completo para o sorteador e a central: configurações, bolas, placar, atrasados e raio-x. */
 export async function estadoDoEvento(evento: schema.Evento) {
   const agora = Date.now();
@@ -526,6 +549,8 @@ export async function estadoDoEvento(evento: schema.Evento) {
   const { premios, disputa: valendo } = apurar(evento, todas, liberadas, disputa, agora);
   const deFora = foraDaDisputa(premios, valendo);
   const encenando = disputa.desempates.findLast((d) => d.reveladoEm.getTime() > agora);
+  const celulares = gruposDeCelular(todas);
+  const semInternet = !!process.env.DB_LOCAL;
 
   const jogadores = todas
     .map((c) => {
@@ -537,6 +562,12 @@ export async function estadoDoEvento(evento: schema.Evento) {
         nome: c.nome,
         /** O celular está com a cartela aberta agora. */
         presente: estaPresente(c.id),
+        /** As outras cartelas que parecem do mesmo celular (pelo número). */
+        mesmoCelular: celulares.get(c.id)?.outras ?? [],
+        /** Sem internet, o celular desta cartela pode receber mais uma, se quem organiza liberar. */
+        liberavel: semInternet && chaveDoCelular(c) !== null,
+        /** Quantas mais o celular desta cartela ainda pode pegar. */
+        livres: semInternet ? (celulares.get(c.id)?.livres ?? 0) : 0,
         /** A própria pessoa já mexeu nas marcações nesta rodada. */
         tocou: c.rodadaTocada === evento.rodada,
         numeros: c.numeros,

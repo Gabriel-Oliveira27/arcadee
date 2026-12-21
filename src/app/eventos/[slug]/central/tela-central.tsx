@@ -316,6 +316,8 @@ export function TelaCentral({ slug, auditar }: { slug: string; /** Se a pessoa p
           centro={evento.centro}
           posicao={jogadores.indexOf(selecionado) + 1}
           aoFechar={() => setAberto(null)}
+          outrasDoCelular={selecionado.mesmoCelular.flatMap((c) => jogadores.filter((o) => o.codigo === c).map(nomeDe))}
+          aoLiberar={() => enviar(`/api/eventos/${slug}/cartelas/${selecionado.id}`, 'POST', { acao: 'liberar' })}
           aoMarcar={
             evento.pausa === 'revisao' ? () => enviar(`/api/eventos/${slug}/marcar-pendentes`, 'POST', { cartela: selecionado.id }) : undefined
           }

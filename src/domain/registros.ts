@@ -35,6 +35,8 @@ export const TIPOS = {
   'distribuicao-encerrada': 'cartelas',
   'cartela-entregue': 'cartelas',
   'cartela-removida': 'cartelas',
+  'cartela-reaberta': 'cartelas',
+  'cartela-liberada': 'cartelas',
   'evento-criado': 'evento',
   'evento-aberto': 'evento',
   'evento-excluido': 'evento',
@@ -153,6 +155,10 @@ export function descrever({ tipo, dados: d, rodada }: Pick<Registro, 'tipo' | 'd
       return `Pegou a cartela: ${numeros(d.numeros).filter(Boolean).join(', ')}`;
     case 'cartela-removida':
       return `Removeu a cartela: ${numeros(d.numeros).filter(Boolean).join(', ')}. Estava marcado: ${numeros(d.marcados).join(', ') || 'nada'}`;
+    case 'cartela-reaberta':
+      return 'Abriu a mesma cartela em outro navegador do celular';
+    case 'cartela-liberada':
+      return 'Liberou mais uma cartela para o mesmo celular';
     case 'evento-criado':
       return `Criou o evento “${d.nome}”`;
     case 'evento-aberto':

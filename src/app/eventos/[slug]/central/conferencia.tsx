@@ -5,7 +5,7 @@ import { Bola } from '@/components/bola';
 import { Cartela } from '@/components/cartela';
 import { Icone } from '@/components/icones';
 import { type Centro, letraDo } from '@/domain/bingo';
-import { disputando, NOME_PREMIO, nomesDosPremios } from '@/domain/premios';
+import { disputando, listar, NOME_PREMIO, nomesDosPremios } from '@/domain/premios';
 import type { EstadoEvento } from '@/server/eventos';
 
 type Jogador = EstadoEvento['jogadores'][number];
@@ -19,6 +19,10 @@ type Props = {
   centro: Centro;
   posicao: number;
   aoFechar: () => void;
+  /** Como aparecem as outras cartelas que parecem do mesmo celular. */
+  outrasDoCelular: string[];
+  /** Sem internet: deixa o celular desta cartela pegar mais uma. Devolve a mensagem de erro, ou null. */
+  aoLiberar: () => Promise<string | null>;
   /** Remove a cartela; devolve a mensagem de erro, ou null. */
   aoRemover: () => Promise<string | null>;
   /** Só durante a revisão: marca pela pessoa os números que já saíram. Devolve a mensagem de erro, ou null. */
@@ -29,7 +33,7 @@ type Props = {
  * Conferência de uma cartela: o carimbo mostra o que a pessoa marcou no celular, o contorno mostra o que saiu
  * e ela não marcou, o número pequeno é a ordem da bola e a borda dourada é o que fechou o maior prêmio que ela levou.
  */
-export function Conferencia({ jogador: j, nome, bolas, total, centro, posicao, aoFechar, aoRemover, aoMarcar }: Props) {
+export function Conferencia({ jogador: j, nome, bolas, total, centro, posicao, aoFechar, aoRemover, aoMarcar, outrasDoCelular, aoLiberar }: Props) {
   const ordens = useMemo(() => new Map(bolas.map((b) => [b.numero, b.ordem])), [bolas]);
   const naCartela = useMemo(() => new Set(j.numeros.filter((n) => n && ordens.has(n))), [j.numeros, ordens]);
   const marcados = useMemo(() => new Set(j.marcados.filter((n) => naCartela.has(n))), [j.marcados, naCartela]);
@@ -43,6 +47,8 @@ export function Conferencia({ jogador: j, nome, bolas, total, centro, posicao, a
   const [erro, setErro] = useState<string | null>(null);
   const [marcando, setMarcando] = useState(false);
   const [erroAoMarcar, setErroAoMarcar] = useState<string | null>(null);
+  const [liberando, setLiberando] = useState(false);
+  const [erroAoLiberar, setErroAoLiberar] = useState<string | null>(null);
   const fechar = useRef(aoFechar);
   fechar.current = aoFechar;
   const botaoFechar = useRef<HTMLButtonElement>(null);
@@ -70,6 +76,7 @@ export function Conferencia({ jogador: j, nome, bolas, total, centro, posicao, a
       ['Falta', j.faltam === 1 ? `1 número: o ${j.numerosFaltando[0]}` : `${j.faltam} números: ${j.numerosFaltando.join(', ')}`],
     );
   fatos.push(['Posição no placar', `${posicao}º`]);
+  if (outrasDoCelular.length) fatos.push([j.liberavel ? 'Mesmo celular' : 'Talvez o mesmo celular', `Que ${listar(outrasDoCelular)}`]);
   fatos.push([
     'Marcou no celular',
     `${marcados.size} de ${naCartela.size} números que saíram${naCartela.size > 0 && marcados.size === naCartela.size ? ', sem esquecer nenhum' : ''}`,
@@ -160,6 +167,34 @@ export function Conferencia({ jogador: j, nome, bolas, total, centro, posicao, a
               {erroAoMarcar && (
                 <p role="alert" className="text-sm font-semibold text-erro">
                   {erroAoMarcar}
+                </p>
+              )}
+            </div>
+          )}
+
+          {j.liberavel && (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={liberando}
+                className="botao botao-claro px-4 py-2.5 text-sm"
+                onClick={async () => {
+                  setLiberando(true);
+                  setErroAoLiberar(await aoLiberar());
+                  setLiberando(false);
+                }}
+              >
+                <Icone nome="cartela" className="size-4.5" />
+                {liberando ? 'Liberando…' : 'Liberar mais uma neste celular'}
+              </button>
+              {j.livres > 0 && !erroAoLiberar && (
+                <p role="status" className="text-sm font-semibold text-principal">
+                  O celular pode pegar {j.livres === 1 ? 'mais uma' : `mais ${j.livres}`}.
+                </p>
+              )}
+              {erroAoLiberar && (
+                <p role="alert" className="text-sm font-semibold text-erro">
+                  {erroAoLiberar}
                 </p>
               )}
             </div>

@@ -629,6 +629,19 @@ function pedidoDoAparelho(slug: string) {
   }
 }
 
+/** O que é igual em qualquer navegador deste celular: sistema, tela, processador e fuso (ver src/domain/celular.ts). */
+function tracosDoAparelho() {
+  try {
+    const ua = navigator.userAgent;
+    const sistema = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'outro';
+    const [menor, maior] = [screen.width, screen.height].sort((a, b) => a - b);
+    const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+    return [sistema, `${menor}x${maior}`, Math.round(devicePixelRatio * 100) / 100, navigator.hardwareConcurrency ?? 0, navigator.maxTouchPoints ?? 0, fuso].join('|');
+  } catch {
+    return undefined;
+  }
+}
+
 function PegarCartela({ slug, evento, aoPegar }: { slug: string; evento: EstadoJogador['evento']; aoPegar: () => void }) {
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -642,7 +655,7 @@ function PegarCartela({ slug, evento, aoPegar }: { slug: string; evento: EstadoJ
     try {
       const r = await fetch(`/api/jogar/${slug}`, {
         method: 'POST',
-        body: JSON.stringify({ nome, pedido: pedidoDoAparelho(slug) }),
+        body: JSON.stringify({ nome, pedido: pedidoDoAparelho(slug), aparelho: tracosDoAparelho() }),
       });
       const corpo = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(corpo.erro || 'Não deu para pegar a cartela. Tente de novo.');

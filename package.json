@@ -2,6 +2,7 @@
   "name": "arcadee",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "node server.mjs",
     "build": "next build",

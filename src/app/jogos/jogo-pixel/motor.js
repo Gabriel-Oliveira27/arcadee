@@ -1,6 +1,7 @@
 /* eslint-disable */
 /*
  * Jogo Pixel Vertical, de Weslle Lacerda. Original: https://github.com/WeslleeeBR/Jogo-pixel (index.html, 13e3c30).
+ * Usado no Arcadee com a autorização do autor. Este arquivo não entra na licença MIT do Arcadee: continua dele.
  *
  * É o jogo dele do jeito que está: arte, história, física, sons e dificuldade não mudaram, e em pé, no celular, a cena é a
  * mesma, pixel por pixel. O estilo do código também ficou, para dar para comparar com o original. Só mudou o que está

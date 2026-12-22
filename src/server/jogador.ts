@@ -1,7 +1,8 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { createHash, randomUUID } from 'node:crypto';
+import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
+import { livresNoCelular, mesmoNome, tracosValidos } from '@/domain/celular';
 import { assinaturaCartela, centroLivre, gerarCartela, lerCentro, sorteadorSeguro } from '@/domain/bingo';
 import { modoValido } from '@/domain/jogo';
 import { limparNome } from '@/domain/nome';
@@ -133,6 +134,29 @@ export async function estadoDoJogador(slug: string) {
 
 export type EstadoJogador = NonNullable<Awaited<ReturnType<typeof estadoDoJogador>>>;
 
+/** Um resumo que só serve para comparar: o IP e os traços do aparelho não ficam guardados como vieram. */
+const resumo = (eventoId: number, texto: string) => createHash('sha256').update(`${eventoId}:${texto}`).digest('base64url').slice(0, 22);
+
+/**
+ * Sem internet, cada celular tem o seu IP na rede da festa (o server.mjs troca o cabeçalho pelo endereço da conexão, então
+ * não dá para inventar um). Com os traços do aparelho junto, outro navegador ou aba anônima do mesmo celular é reconhecido.
+ * Pela internet o IP é o do Wi-Fi do local, o mesmo para todos: lá só se guarda, para a central avisar (ver celular.ts).
+ */
+async function celularDoPedido(evento: schema.Evento, tracos: unknown) {
+  const ip = await ipDoCliente();
+  const t = tracosValidos(tracos);
+  const origem = ip === 'local' ? null : resumo(evento.id, ip);
+  const aparelho = t ? resumo(evento.id, t) : null;
+  if (!process.env.DB_LOCAL || !origem || !aparelho) return { origem, aparelho, cartelas: [], livres: 1 };
+  const { cartelas } = schema;
+  const doCelular = await db
+    .select({ id: cartelas.id, codigo: cartelas.codigo, nome: cartelas.nome, extras: cartelas.extras })
+    .from(cartelas)
+    .where(and(eq(cartelas.eventoId, evento.id), eq(cartelas.origem, origem), eq(cartelas.aparelho, aparelho)))
+    .orderBy(desc(cartelas.criadaEm));
+  return { origem, aparelho, cartelas: doCelular, livres: livresNoCelular(doCelular) };
+}
+
 /** Reabre a cartela de um pedido já atendido (a resposta anterior se perdeu): troca o segredo e devolve o id. */
 async function reabrirPedido(eventoId: number, pedido: string, token: string) {
   const [c] = await db
@@ -152,6 +176,7 @@ export async function pegarCartela(
   slug: string,
   nomeBruto: unknown,
   pedidoBruto: unknown,
+  tracos?: unknown,
 ): Promise<{ ok: true } | { ok: false; erro: string; status: number }> {
   const evento = await buscarEvento(slug);
   if (!evento) return { ok: false, erro: 'Este bingo não existe mais.', status: 404 };
@@ -167,11 +192,35 @@ export async function pegarCartela(
     }
   }
 
+  // O celular que já tem a sua e pede de novo em outro navegador, com o mesmo nome, abre a mesma cartela: ela passa para
+  // este navegador. Vale também com a distribuição fechada, como o pedido repetido acima.
+  const nome = limparNome(nomeBruto);
+  const celular = await celularDoPedido(evento, tracos);
+  const mesma = celular.livres === 0 ? celular.cartelas.find((c) => mesmoNome(c.nome, nome)) : undefined;
+  if (mesma) {
+    const [c] = await comRegistro<{ id: string }>(
+      evento,
+      db.update(schema.cartelas).set({ tokenHash: hashToken(token) }).where(eq(schema.cartelas.id, mesma.id)).returning({ id: schema.cartelas.id }).getSQL(),
+      { tipo: 'cartela-reaberta', cartela: mesma },
+    );
+    if (c) {
+      await gravarCookie(evento.id, c.id, token);
+      return { ok: true };
+    }
+  }
+
   const FECHADA = { ok: false, erro: 'As cartelas deste bingo não estão sendo distribuídas agora.', status: 409 } as const;
   if (evento.encerrado || !evento.inscricoesAbertas || evento.modo === 'impressa') return FECHADA;
 
-  const nome = limparNome(nomeBruto);
   if ((nome.match(/\p{L}/gu) ?? []).length < 2) return { ok: false, erro: 'Escreva seu nome (pelo menos 2 letras).', status: 400 };
+  if (celular.livres === 0) {
+    const ja = celular.cartelas[0];
+    return {
+      ok: false,
+      erro: `Este celular já pegou a Cartela ${ja.codigo}. Se ela é sua, escreva o nome igual ao dela. Se você é outra pessoa, peça para quem organiza liberar mais uma neste celular.`,
+      status: 409,
+    };
+  }
 
   const t = await contarTentativa(`nova-cartela:${evento.id}:${await ipDoCliente()}`, 60_000);
   if (t.contagem > 20) return { ok: false, erro: 'Muitas cartelas pedidas deste aparelho. Espere um minuto.', status: 429 };
@@ -203,6 +252,8 @@ export async function pegarCartela(
             tokenHash: hashToken(token),
             rodadaMarcada: evento.rodada,
             pedido,
+            origem: celular.origem,
+            aparelho: celular.aparelho,
           })
           .returning({ id: schema.cartelas.id })
           .getSQL(),

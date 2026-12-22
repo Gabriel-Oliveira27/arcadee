@@ -262,6 +262,22 @@ jeitos de ligar:
 
 Quem liga continua assim nas rodadas seguintes, até desligar. Ela não muda quem ganha: isso sempre foi pelas bolas.
 
+### Uma cartela por celular
+
+A cartela fica presa ao navegador. Para que ninguém pegue outra num segundo navegador ou numa aba anônima, cada cartela guarda
+de onde foi pedida (um resumo do IP) e como é o aparelho (tela, processador e fuso, iguais em qualquer navegador do mesmo
+celular). Nenhum dos dois fica guardado como veio, só um resumo que serve para comparar.
+
+- **Sem internet,** cada celular tem o seu IP na rede da festa, e o mesmo celular pega uma cartela só. Quem pede de novo em outro
+  navegador com o mesmo nome abre a mesma cartela, que passa para esse navegador. Com outro nome, o celular avisa qual cartela já
+  pegou e pede para falar com quem organiza.
+- **Quem divide o celular de verdade:** na central, a conferência da cartela tem "Liberar mais uma neste celular". Tirar a cartela
+  também libera o lugar.
+- **Pela internet,** todo mundo no Wi-Fi do local sai com o mesmo IP, e dois celulares do mesmo modelo parecem um só. Por isso lá
+  ninguém é barrado: a central ganha o filtro "Mesmo celular" e marca, na linha e na conferência, as cartelas que talvez sejam do
+  mesmo aparelho. Quem organiza decide pelos nomes e tira a que sobrar.
+- O que vale está em `src/domain/celular.ts`.
+
 ### Cartelas impressas
 
 O sistema só sorteia: não há QR code nem placar de cartelas. Quando alguém gritar, use "Gritaram BINGO" no telão: o

@@ -11,7 +11,7 @@ type Props = {
   aoFechar: () => void;
 };
 
-/** O menu que cinco toques no símbolo do centro abrem: liga e desliga a marcação automática. */
+/** O menu que a engrenagem da cartela, ou cinco toques na casa livre do centro, abre: liga e desliga a marcação automática. */
 export function MenuAutomatico({ ligado, enviando, erro, aoMudar, aoFechar }: Props) {
   const interruptor = useRef<HTMLButtonElement>(null);
   const fechar = useRef(aoFechar);

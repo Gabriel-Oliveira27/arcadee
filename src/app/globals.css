@@ -97,6 +97,10 @@ body {
   .pagina {
     padding-block: clamp(1rem, 3.5vh, 2rem) clamp(1.5rem, 5vh, 3.5rem);
   }
+  /* Com a barra dos passos presa no pé da janela, o campo que recebe o foco pelo teclado para acima dela, e não atrás. */
+  html:has(.barra-passos) {
+    scroll-padding-bottom: 8rem;
+  }
   /* Com o logotipo no pé, que desce até o fim da janela. */
   .pagina {
     display: flex;

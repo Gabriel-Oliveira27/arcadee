@@ -12,7 +12,8 @@ export default async function PaginaConfigurar({ params }: { params: Promise<{ s
   const { usuario, evento, site } = await carregarPaginaEvento(params);
   const { config, cartelas, bolas } = await resumoParaConfigurar(evento);
   return (
-    <>
+    // A tela ocupa a janela toda, para a barra dos passos ficar no pé mesmo quando o passo é curto.
+    <div className="flex min-h-dvh flex-col">
       <Cabecalho site={site} usuario={usuario} evento={evento} atual="configurar" />
       <Suspense>
         <Configurador
@@ -25,6 +26,6 @@ export default async function PaginaConfigurar({ params }: { params: Promise<{ s
           encerrado={evento.encerrado}
         />
       </Suspense>
-    </>
+    </div>
   );
 }

@@ -20,12 +20,16 @@ type Props = {
   /** Número que deve tremer (tentou marcar um que não saiu). */
   tremendo?: number | null;
   bloqueada?: boolean;
+  /** Se passado, só estes números ficam acesos e aceitam toque: na revisão, os que falta marcar. */
+  faltando?: ReadonlySet<number>;
   /** Se passado, as células viram botões (tela do jogador). */
   aoTocar?: (numero: number) => void;
   /** O que o evento pôs no centro. Só muda o desenho da casa livre: com número no centro, ele já vem em `numeros`. */
   centro?: Centro;
   /** A casa livre do centro também vira botão: cinco toques abrem a marcação automática. */
   aoTocarCentro?: () => void;
+  /** No lugar do "Bingo" grande do topo. */
+  topo?: React.ReactNode;
 };
 
 const letraDaCasa = (i: number) => LETRAS[i % 5];
@@ -46,7 +50,7 @@ export function DesenhoDoCentro({ centro }: { centro: Centro }) {
  * resumo em texto substitui a grade.
  */
 export function Cartela(props: Props) {
-  const { numeros, marcados, sorteados, ordens, destaque, aguardando, tremendo, bloqueada, aoTocar, aoTocarCentro } = props;
+  const { numeros, marcados, sorteados, ordens, destaque, aguardando, tremendo, bloqueada, faltando, aoTocar, aoTocarCentro } = props;
   const centro = props.centro ?? CENTRO_PADRAO;
   const tocavel = !!aoTocar;
   const resumo = tocavel
@@ -61,8 +65,8 @@ export function Cartela(props: Props) {
         .join('; ');
 
   return (
-    <div className="cartela" data-bloqueada={bloqueada ?? false}>
-      <TopoCartela />
+    <div className="cartela" data-bloqueada={bloqueada ?? false} data-foco={!!faltando}>
+      {props.topo ?? <TopoCartela />}
       {resumo && <p className="sr-only">Cartela: {resumo}.</p>}
       <div
         className="cartela-grade"
@@ -103,6 +107,7 @@ export function Cartela(props: Props) {
             'data-tremer': tremendo === n,
             'data-destaque': destaque?.has(i) ?? false,
             'data-aguardando': aguardando?.has(n) ?? false,
+            'data-falta': faltando?.has(n) ?? false,
           } as const;
           const miolo = (
             <>
@@ -116,9 +121,9 @@ export function Cartela(props: Props) {
               key={n}
               type="button"
               {...comum}
-              disabled={bloqueada}
+              disabled={bloqueada || (faltando && !faltando.has(n))}
               aria-pressed={marcada}
-              aria-label={`${letraDaCasa(i)} ${n}`}
+              aria-label={`${letraDaCasa(i)} ${n}${faltando?.has(n) ? ', falta marcar' : ''}`}
               onClick={() => aoTocar(n)}
             >
               {miolo}

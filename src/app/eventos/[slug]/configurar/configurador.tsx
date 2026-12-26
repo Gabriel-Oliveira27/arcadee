@@ -197,60 +197,66 @@ export function Configurador({ slug, inicial, cartelas, bolas, rodada, distribui
     : distribuindo || cartelas > 0
       ? { texto: 'Ver as cartelas', icone: 'cartela', ajuda: distribuindo ? 'A distribuição já está aberta.' : 'Já há cartelas entregues neste evento.' }
       : { texto: 'Iniciar distribuição de cartelas', icone: 'cartela', ajuda: 'Abre o QR code para todo mundo pegar a cartela no celular.' };
+  const recado = erro ?? (passo === PASSOS.length ? final.ajuda : null);
 
   return (
-    <main className="conteudo respiro">
-      <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="Passos da configuração">
-        {PASSOS.map((p, i) => {
-          const n = i + 1;
-          return (
-            <li key={p.titulo}>
-              <button
-                type="button"
-                aria-current={n === passo ? 'step' : undefined}
-                onClick={() => irPara(n)}
-                className="group block w-full text-left"
-              >
-                <span className={`block h-1.5 rounded-full ${n <= passo ? 'bg-destaque' : 'bg-principal-claro group-hover:bg-principal-borda'}`} />
-                <span className={`mt-2 block text-sm font-bold max-sm:sr-only ${n === passo ? 'text-principal' : 'text-tinta/75'}`}>
-                  {n}. {p.titulo}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <main className="flex flex-1 flex-col">
+      <div className="conteudo respiro">
+        {encerrado && (
+          <p className="mb-6 rounded-[14px] bg-erro-claro px-4 py-3 font-semibold text-erro">
+            Este evento foi encerrado. Para jogar de novo, reabra no menu do telão.
+          </p>
+        )}
 
-      {encerrado && (
-        <p className="mb-6 rounded-[14px] bg-erro-claro px-4 py-3 font-semibold text-erro">
-          Este evento foi encerrado. Para jogar de novo, reabra no menu do telão.
-        </p>
-      )}
+        {passo === 1 && <PassoCartelas {...{ c, mudar, titulo, cartelas, bolas, rodada }} aoRodadaNova={encerrado ? undefined : () => void pedirRodadaNova()} />}
+        {rodadaAtual && <NovaRodada dados={rodadaAtual} aoConfirmar={comecarRodada} aoFechar={() => setRodadaAtual(null)} />}
+        {passo === 2 && <PassoGlobo {...{ c, mudar, titulo }} />}
+        {passo === 3 && <PassoSorteio {...{ c, mudar, titulo }} />}
+        {passo === 4 && <PassoRevisao {...{ c, titulo, irPara }} />}
+      </div>
 
-      {passo === 1 && <PassoCartelas {...{ c, mudar, titulo, cartelas, bolas, rodada }} aoRodadaNova={encerrado ? undefined : () => void pedirRodadaNova()} />}
-      {rodadaAtual && <NovaRodada dados={rodadaAtual} aoConfirmar={comecarRodada} aoFechar={() => setRodadaAtual(null)} />}
-      {passo === 2 && <PassoGlobo {...{ c, mudar, titulo }} />}
-      {passo === 3 && <PassoSorteio {...{ c, mudar, titulo }} />}
-      {passo === 4 && <PassoRevisao {...{ c, titulo, irPara }} />}
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-principal-claro bg-white">
-        <div className="conteudo flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+      {/* Presa no pé da janela, mas ocupando lugar na página (sticky, e não fixed): no fim da rolagem ela não cobre o último campo. */}
+      <div className="barra-passos sticky bottom-0 z-20 mt-auto border-t-2 border-principal-claro bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="conteudo flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+          {recado && (
+            <p role={erro ? 'alert' : undefined} className={`basis-full text-sm font-semibold ${erro ? 'text-erro' : 'text-tinta/80 max-sm:hidden'}`}>
+              {recado}
+            </p>
+          )}
+          <ol className="flex min-w-0 basis-full gap-2 lg:mr-5 lg:flex-1 lg:basis-0" aria-label="Passos da configuração">
+            {PASSOS.map((p, i) => {
+              const n = i + 1;
+              return (
+                // No celular só cabe o nome do passo de agora, que fica mais largo que os outros.
+                <li key={p.titulo} className={`min-w-0 flex-1 ${n === passo ? 'max-sm:flex-[3]' : ''}`}>
+                  <button
+                    type="button"
+                    aria-current={n === passo ? 'step' : undefined}
+                    onClick={() => irPara(n)}
+                    className="group flex h-full w-full flex-col justify-start py-1 text-left"
+                  >
+                    <span className={`block h-1.5 w-full flex-none rounded-full ${n <= passo ? 'bg-destaque' : 'bg-principal-claro group-hover:bg-principal-borda'}`} />
+                    <span className={`mt-1.5 block text-sm leading-tight font-bold max-sm:text-xs ${n === passo ? 'text-principal' : 'text-tinta/75 max-sm:sr-only'}`}>
+                      {n}. {p.titulo}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
           {passo > 1 && (
             <button type="button" className="botao botao-claro" onClick={() => irPara(passo - 1)} disabled={enviando}>
               <Icone nome="esquerda" />
-              Voltar
+              <span className="max-sm:sr-only">Voltar</span>
             </button>
           )}
-          <p role={erro ? 'alert' : undefined} className={`min-w-0 flex-1 text-sm font-semibold ${erro ? 'text-erro' : 'text-tinta/80'}`}>
-            {erro ?? (passo === PASSOS.length ? final.ajuda : '')}
-          </p>
           {passo < PASSOS.length ? (
-            <button type="button" className="botao botao-destaque ml-auto px-8" onClick={() => irPara(passo + 1)} disabled={enviando}>
+            <button type="button" className="botao botao-destaque ml-auto px-8 max-sm:flex-1" onClick={() => irPara(passo + 1)} disabled={enviando}>
               {enviando ? 'Salvando…' : 'Continuar'}
               <Icone nome="direita" />
             </button>
           ) : (
-            <button type="button" className="botao botao-destaque ml-auto px-7" onClick={concluir} disabled={enviando || encerrado}>
+            <button type="button" className="botao botao-destaque ml-auto px-7 leading-tight max-sm:flex-1 max-sm:basis-0 max-sm:px-4" onClick={concluir} disabled={enviando || encerrado}>
               <Icone nome={final.icone} />
               {final.texto}
             </button>

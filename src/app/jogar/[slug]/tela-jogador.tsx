@@ -15,15 +15,17 @@ import { useTelaAcesa } from '@/components/use-tela-acesa';
 import { letraDo } from '@/domain/bingo';
 import { COMO_GANHOU } from '@/domain/desempate';
 import { listar, NOME_PREMIO, nomesDosPremios, type Premio } from '@/domain/premios';
+import { faltamMarcar } from '@/domain/revisao';
 import type { EstadoJogador } from '@/server/jogador';
 import { Instrucoes } from './instrucoes';
 import { MenuAutomatico } from './menu-automatico';
+import { SugestaoAutomatica, TopoDaRevisao, TopoDoJogo } from './topo-jogador';
 
 type Bloqueio = { ate: number; motivo: 'toques' | 'erros' };
 
 /** Toques seguidos no símbolo do centro que abrem a marcação automática, e o maior intervalo entre eles. */
 const TOQUES_NO_CENTRO = { quantos: 5, intervaloMs: 2000 };
-/** Da segunda revisão da rodada em diante, o aviso já oferece a marcação automática. */
+/** Da segunda revisão da rodada em diante, uma lâmpada sugere a marcação automática. */
 const REVISAO_OFERECE = 2;
 
 /** Se quem está com esta cartela já passou pelas instruções neste aparelho. */
@@ -50,6 +52,9 @@ export function TelaJogador({ slug }: { slug: string }) {
   const [rodadaNova, setRodadaNova] = useState<number | null>(null);
   /** Abertas ou fechadas por quem joga. Nulo: aparecem se este aparelho ainda não passou por elas. */
   const [instrucoes, setInstrucoes] = useState<boolean | null>(null);
+  /** Na revisão, acende só o que falta marcar. Quem liga e desliga é o topo da cartela. */
+  const [focando, setFocando] = useState(false);
+  const areaCartela = useRef<HTMLElement>(null);
   const [menuAutomatico, setMenuAutomatico] = useState(false);
   const [mudandoAutomatico, setMudandoAutomatico] = useState(false);
   const [erroAutomatico, setErroAutomatico] = useState<string | null>(null);
@@ -94,6 +99,11 @@ export function TelaJogador({ slug }: { slug: string }) {
     }, 250);
     return () => clearInterval(t);
   }, [bloqueio]);
+
+  // Em tela baixa, a cartela inteira aparece: o que falta pode estar na última linha.
+  useEffect(() => {
+    if (focando) areaCartela.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [focando]);
 
   // Bola nova: vibra.
   useEffect(() => {
@@ -265,6 +275,10 @@ export function TelaJogador({ slug }: { slug: string }) {
     t.ultimo = agora;
     if (t.quantos < TOQUES_NO_CENTRO.quantos) return;
     t.quantos = 0;
+    abrirAutomatico();
+  }
+
+  function abrirAutomatico() {
     setErroAutomatico(null);
     setMenuAutomatico(true);
   }
@@ -331,11 +345,11 @@ export function TelaJogador({ slug }: { slug: string }) {
   }
 
   const { automarcacao } = cartela;
-  const marcadosCertos = marcados ? [...marcados].filter((n) => saiu.has(n)).length : 0;
   const saiuNaCartela = cartela.numeros.filter((n) => n && saiu.has(n)).length;
-  const faltaMarcar = saiuNaCartela - marcadosCertos;
+  const faltando = marcados && !automarcacao ? faltamMarcar(cartela.numeros, saiu, marcados) : [];
   const segundosBloqueio = bloqueio ? Math.max(1, Math.ceil((bloqueio.ate - agora) / 1000)) : 0;
   const revisao = evento.pausa === 'revisao';
+  const emFoco = focando && revisao && faltando.length > 0;
   const { regras } = evento;
   const { premios } = dados;
   const restantes = premios.filter((p) => p.bola === null).map((p) => p.premio);
@@ -421,27 +435,11 @@ export function TelaJogador({ slug }: { slug: string }) {
             </button>
           </div>
         )}
-        {revisao && (
-          <div role="status" className="sobre-cor surgir rounded-[24px] bg-principal px-4 py-3 text-sm font-bold text-white">
-            <p>
-              Pausa para revisão.{' '}
-              {automarcacao || (marcados && faltaMarcar <= 0)
-                ? 'Seus números que saíram já estão marcados.'
-                : 'Confira se marcou todos os números que já saíram.'}
-            </p>
-            {!automarcacao && evento.revisoes >= REVISAO_OFERECE && (
-              <>
-                <p className="mt-2 font-semibold">Se preferir, a cartela marca sozinha daqui em diante.</p>
-                <button type="button" className="botao botao-branco mt-2.5 w-full py-2.5" disabled={mudandoAutomatico} onClick={() => void mudarAutomatico(true)}>
-                  Ligar a marcação automática
-                </button>
-                {erroAutomatico && <p className="mt-2">{erroAutomatico}</p>}
-              </>
-            )}
-          </div>
+        {revisao && !automarcacao && evento.revisoes >= REVISAO_OFERECE && (
+          <SugestaoAutomatica ligando={mudandoAutomatico} erro={erroAutomatico} aoLigar={() => void mudarAutomatico(true)} />
         )}
 
-        <section className="relative">
+        <section ref={areaCartela} className="relative scroll-my-3">
           {marcados ? (
             <Cartela
               numeros={cartela.numeros}
@@ -450,8 +448,23 @@ export function TelaJogador({ slug }: { slug: string }) {
               aguardando={aguardando}
               tremendo={tremendo}
               bloqueada={!!bloqueio}
+              faltando={emFoco ? new Set(faltando) : undefined}
               aoTocar={tocar}
               aoTocarCentro={tocarCentro}
+              topo={
+                revisao ? (
+                  <TopoDaRevisao
+                    key={`${evento.rodada}:${evento.revisoes}`}
+                    sairam={saiuNaCartela}
+                    faltam={faltando.length}
+                    emFoco={emFoco}
+                    aoFocar={setFocando}
+                    aoAjustar={abrirAutomatico}
+                  />
+                ) : (
+                  <TopoDoJogo codigo={cartela.codigo} aoAjustar={abrirAutomatico} />
+                )
+              }
             />
           ) : (
             <div className="ladrilho aspect-[560/787] animate-pulse" />
@@ -491,10 +504,13 @@ export function TelaJogador({ slug }: { slug: string }) {
             ) : (
               'Todos os prêmios desta rodada já saíram.'
             )
-          ) : faltaMarcar > 0 ? (
-            <>
-              <b>{faltaMarcar}</b> {faltaMarcar === 1 ? 'número seu já saiu' : 'números seus já saíram'} e falta marcar.
-            </>
+          ) : faltando.length > 0 ? (
+            // Na revisão, quem diz é o topo da cartela.
+            !revisao && (
+              <>
+                <b>{faltando.length}</b> {faltando.length === 1 ? 'número seu já saiu' : 'números seus já saíram'} e falta marcar.
+              </>
+            )
           ) : cartela.faltam > 0 && cartela.faltam <= 3 && bolas.length > 0 ? (
             <b className="text-principal">
               {cartela.faltam === 1 ? 'Falta só 1' : `Faltam só ${cartela.faltam}`} para {nomesDosPremios([cartela.alvo])}!
@@ -509,10 +525,7 @@ export function TelaJogador({ slug }: { slug: string }) {
           <button
             type="button"
             className="botao botao-claro justify-self-center px-4 py-2 text-sm"
-            onClick={() => {
-              setErroAutomatico(null);
-              setMenuAutomatico(true);
-            }}
+            onClick={abrirAutomatico}
           >
             <Icone nome="check" className="size-4" />
             Marcação automática ligada

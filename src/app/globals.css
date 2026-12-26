@@ -97,6 +97,10 @@ body {
   .pagina {
     padding-block: clamp(1rem, 3.5vh, 2rem) clamp(1.5rem, 5vh, 3.5rem);
   }
+  /* Com a barra dos passos presa no pé da janela, o campo que recebe o foco pelo teclado para acima dela, e não atrás. */
+  html:has(.barra-passos) {
+    scroll-padding-bottom: 8rem;
+  }
   /* Com o logotipo no pé, que desce até o fim da janela. */
   .pagina {
     display: flex;
@@ -876,6 +880,28 @@ body {
     justify-content: center;
     padding-bottom: 1.2cqw;
   }
+  /* O topo da cartela no celular: uma barra fina, com a engrenagem na ponta. */
+  .topo-jogador {
+    border-radius: 4.6cqw;
+    padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+    transition: background-color 0.25s;
+  }
+  .topo-ajustes {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.8rem;
+    cursor: pointer;
+  }
+  .topo-ajustes:hover {
+    background: color-mix(in srgb, currentColor 20%, transparent);
+  }
+  .topo-ajustes:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -3px;
+  }
   .cartela-titulo {
     font-weight: 900;
     font-size: var(--titulo-cartela);
@@ -917,7 +943,9 @@ body {
     display: grid;
     place-items: center;
     font-variant-numeric: tabular-nums;
-    transition: transform 0.12s ease;
+    transition:
+      transform 0.12s ease,
+      opacity 0.25s ease;
   }
   button.cartela-celula {
     cursor: pointer;
@@ -1001,6 +1029,17 @@ body {
     font-weight: 800;
     color: var(--color-sobre-destaque);
   }
+  /* Revisão com o foco ligado: o que falta marcar fica aceso e pulsa; o resto apaga. */
+  .cartela[data-foco='true'] .cartela-celula:not([data-falta='true']) {
+    opacity: 0.22;
+  }
+  .cartela[data-foco='true'] .cartela-celula[data-falta='true'] {
+    z-index: 1;
+    box-shadow:
+      0 0 0 0.5cqw var(--color-tinta),
+      0 0 0 1.5cqw var(--color-ouro);
+    animation: falta-marcar 1.1s ease-in-out infinite;
+  }
   .cartela[data-bloqueada='true'] .cartela-grade {
     opacity: 0.55;
     filter: grayscale(0.4);
@@ -1014,6 +1053,30 @@ body {
     to {
       transform: none;
       opacity: 1;
+    }
+  }
+  /* A lâmpada da sugestão acende quando aparece. */
+  .lampada {
+    animation: lampada-acende 0.9s ease-out 0.35s both;
+  }
+  @keyframes lampada-acende {
+    0%,
+    30% {
+      opacity: 0.35;
+      box-shadow: 0 0 0 0 rgb(242 183 5 / 0.7);
+    }
+    15%,
+    45% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0.7rem rgb(242 183 5 / 0);
+    }
+  }
+  @keyframes falta-marcar {
+    50% {
+      transform: scale(1.07);
     }
   }
   @keyframes tremer {

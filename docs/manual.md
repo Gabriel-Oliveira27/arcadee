@@ -230,6 +230,10 @@ Quem ficou para trás aparece no aviso e na central. Durante a revisão, "Marcar
 cartelas, os números que já saíram. Na central também dá para marcar uma cartela só. Não muda quem ganha: isso é sempre pelas
 bolas.
 
+No celular, o topo da cartela diz como ela está: verde com tudo marcado, dourado com quantos números faltam. Depois de 15
+segundos sem marcar nada, o dourado ganha "Revisar minha cartela", que acende só os que faltam e apaga o resto até o último ser
+marcado. Fora da revisão, ele mostra o número da cartela, o mesmo da central.
+
 ### Nova rodada
 
 O telão e a central mostram o que termina (bolas, prêmios que ninguém levou, empate sem decidir) e só começam a rodada
@@ -252,11 +256,12 @@ de o arquivo existir, só as bolas ficaram guardadas.
 Na primeira vez, antes da cartela, aparecem as instruções: como marcar e, depois, o que dá prêmio e o que se ganha. "Eu
 entendi" abre a cartela. Elas não voltam a aparecer naquele aparelho; dá para rever no fim da página.
 
-**Marcação automática.** Todo número da cartela que sai já conta como marcado, mesmo com o celular bloqueado. Há dois
+**Marcação automática.** Todo número da cartela que sai já conta como marcado, mesmo com o celular bloqueado. Há três
 jeitos de ligar:
 
-- cinco toques seguidos na casa livre do centro da cartela abrem o menu que liga e desliga (com número no centro, não há casa livre: fica só o outro jeito);
-- da segunda revisão da rodada em diante, o aviso de revisão no celular já oferece.
+- a engrenagem no canto do topo da cartela abre o menu que liga e desliga;
+- cinco toques seguidos na casa livre do centro abrem o mesmo menu (com número no centro, não há casa livre);
+- da segunda revisão da rodada em diante, uma lâmpada em cima da cartela sugere e já liga.
 
 Quem liga continua assim nas rodadas seguintes, até desligar. Ela não muda quem ganha: isso sempre foi pelas bolas.
 
